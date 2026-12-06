@@ -20,6 +20,7 @@ public class AppProperties {
     private String razorpayKeySecret = "";
     private String razorpayWebhookSecret = "";
     private String mailFrom = "concierge@aurevocafe.com";
+    private String smsProvider = "FAST2SMS";
     private String fast2smsApiKey = "";
 
     public String getJwtSecret() { return jwtSecret; }
@@ -66,6 +67,9 @@ public class AppProperties {
 
     public String getMailFrom() { return mailFrom; }
     public void setMailFrom(String mailFrom) { this.mailFrom = mailFrom; }
+
+    public String getSmsProvider() { return smsProvider; }
+    public void setSmsProvider(String smsProvider) { this.smsProvider = smsProvider; }
 
     public String getFast2smsApiKey() { return fast2smsApiKey; }
     public void setFast2smsApiKey(String fast2smsApiKey) { this.fast2smsApiKey = fast2smsApiKey; }

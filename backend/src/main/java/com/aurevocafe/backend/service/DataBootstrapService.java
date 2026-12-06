@@ -51,36 +51,42 @@ public class DataBootstrapService implements CommandLineRunner {
     }
 
     private void seedSettings() {
-        if (settingsRepository.existsById(1L)) {
-            return;
+        CafeSettings s = settingsRepository.findById(1L).orElseGet(() -> {
+            CafeSettings created = new CafeSettings();
+            created.setId(1L);
+            created.setCafeName("AUREVO CAFE");
+            created.setTagline("Global Single-Estate Roastery & Artisanal Patisserie");
+            created.setGstin(properties.getGstin());
+            created.setAddress(properties.getAddress());
+            created.setPhone(properties.getPhone());
+            created.setEmail(properties.getEmail());
+            created.setUpiId(properties.getUpiId() != null ? properties.getUpiId() : "");
+            created.setUpiMerchantName(properties.getUpiName());
+            created.setGstRatePercent(new BigDecimal("5.00"));
+            created.setDeliveryFeeInr(new BigDecimal("45.00"));
+            return created;
+        });
+        if ((s.getUpiId() == null || s.getUpiId().isBlank()) && properties.getUpiId() != null && !properties.getUpiId().isBlank()) {
+            s.setUpiId(properties.getUpiId().trim());
         }
-        CafeSettings s = new CafeSettings();
-        s.setId(1L);
-        s.setCafeName("AUREVO CAFE");
-        s.setTagline("Global Single-Estate Roastery & Artisanal Patisserie");
-        s.setGstin(properties.getGstin());
-        s.setAddress(properties.getAddress());
-        s.setPhone(properties.getPhone());
-        s.setEmail(properties.getEmail());
-        s.setUpiId(properties.getUpiId() != null ? properties.getUpiId() : "");
-        s.setUpiMerchantName(properties.getUpiName());
-        s.setGstRatePercent(new BigDecimal("5.00"));
-        s.setDeliveryFeeInr(new BigDecimal("45.00"));
         settingsRepository.save(s);
     }
 
     private void seedAdmin() {
-        if (customerRepository.findByEmailIgnoreCase(properties.getAdminSeedEmail()).isPresent()) {
-            return;
-        }
-        Customer admin = new Customer();
-        admin.setCustomerCode(sequenceRepository.nextCustomerCode());
-        admin.setFullName("AUREVO Owner");
-        admin.setEmail(properties.getAdminSeedEmail().toLowerCase());
-        admin.setMobile("+919999900001");
+        String targetEmail = properties.getAdminSeedEmail().trim().toLowerCase();
+        Customer admin = customerRepository.findByEmailIgnoreCase(targetEmail)
+            .or(() -> customerRepository.findAll().stream().filter(c -> "ADMIN".equals(c.getRole())).findFirst())
+            .orElseGet(() -> {
+                Customer created = new Customer();
+                created.setCustomerCode(sequenceRepository.nextCustomerCode());
+                created.setFullName("AUREVO Owner");
+                created.setMobile("+918799346359");
+                created.setRole("ADMIN");
+                created.setDefaultAddress(properties.getAddress());
+                return created;
+            });
+        admin.setEmail(targetEmail);
         admin.setPasswordHash(passwordEncoder.encode(properties.getAdminSeedPassword()));
-        admin.setRole("ADMIN");
-        admin.setDefaultAddress(properties.getAddress());
         customerRepository.save(admin);
     }
 

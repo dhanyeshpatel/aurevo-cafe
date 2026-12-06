@@ -165,6 +165,7 @@ public class AdminController {
             "channel", n.getChannel(),
             "recipient", n.getRecipient(),
             "subject", n.getSubject() != null ? n.getSubject() : "",
+            "messageBody", n.getMessageBody() != null ? n.getMessageBody() : "",
             "deliveryStatus", n.getDeliveryStatus(),
             "providerResponse", n.getProviderResponse() != null ? n.getProviderResponse() : "",
             "createdAt", n.getCreatedAt().toString()

@@ -9,7 +9,7 @@ import { useShop } from '@/context/ShopContext';
 export default function AdminPortalPage() {
   const { auth, loginSession, logoutSession } = useShop();
 
-  const [loginForm, setLoginForm] = useState({ identifier: 'owner@aurevocafe.com', password: '' });
+  const [loginForm, setLoginForm] = useState({ identifier: '', password: '' });
   const [tab, setTab] = useState('ORDERS');
   const [stats, setStats] = useState(null);
   const [orders, setOrders] = useState([]);
@@ -424,22 +424,45 @@ export default function AdminPortalPage() {
             <div className="table-responsive">
               <table className="table table-sm small align-middle">
                 <thead>
-                  <tr><th>Channel</th><th>Recipient</th><th>Subject</th><th>Status</th><th>Provider Info</th></tr>
+                  <tr><th>Channel</th><th>Recipient</th><th>Subject</th><th>Status</th><th>Provider Info</th><th>Quick Free Send</th></tr>
                 </thead>
                 <tbody>
-                  {notifications.map((n) => (
-                    <tr key={n.id}>
-                      <td><span className="badge text-bg-dark">{n.channel}</span></td>
-                      <td>{n.recipient}</td>
-                      <td>{n.subject}</td>
-                      <td>
-                        <span className={`badge ${n.deliveryStatus === 'SENT' ? 'text-bg-success' : 'text-bg-warning'}`}>
-                          {n.deliveryStatus}
-                        </span>
-                      </td>
-                      <td className="text-muted">{n.providerResponse}</td>
-                    </tr>
-                  ))}
+                  {notifications.map((n) => {
+                    const cleanDigits = (n.recipient || '').replace(/[^0-9]/g, '');
+                    const waDigits = cleanDigits.length === 10 ? `91${cleanDigits}` : cleanDigits;
+                    return (
+                      <tr key={n.id}>
+                        <td><span className="badge text-bg-dark">{n.channel}</span></td>
+                        <td>{n.recipient}</td>
+                        <td>{n.subject}</td>
+                        <td>
+                          <span className={`badge ${n.deliveryStatus === 'SENT' ? 'text-bg-success' : 'text-bg-warning'}`}>
+                            {n.deliveryStatus}
+                          </span>
+                        </td>
+                        <td className="text-muted">{n.providerResponse}</td>
+                        <td>
+                          {n.channel === 'SMS' ? (
+                            <a
+                              href={`https://wa.me/${waDigits}?text=${encodeURIComponent(n.messageBody || n.subject)}`}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="btn btn-sm btn-success rounded-pill py-0 px-2"
+                            >
+                              Free WhatsApp
+                            </a>
+                          ) : (
+                            <a
+                              href={`mailto:${n.recipient}?subject=${encodeURIComponent(n.subject || 'AUREVO CAFE Greeting')}`}
+                              className="btn btn-sm btn-outline-dark rounded-pill py-0 px-2"
+                            >
+                              Mail App
+                            </a>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>

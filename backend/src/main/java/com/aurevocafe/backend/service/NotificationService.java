@@ -145,10 +145,37 @@ public class NotificationService {
         log.setSubject("AUREVO CAFE SMS Greeting");
         log.setMessageBody(message);
 
+        String provider = properties.getSmsProvider() != null ? properties.getSmsProvider().trim().toUpperCase() : "FAST2SMS";
         String apiKey = properties.getFast2smsApiKey();
+
+        if ("TEXTBELT".equals(provider)) {
+            String digits = mobile.replaceAll("[^0-9]", "");
+            String e164 = digits.length() == 10 ? "+91" + digits : "+" + digits;
+            try {
+                String response = restClient.post()
+                    .uri("https://textbelt.com/text")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(Map.of(
+                        "phone", e164,
+                        "message", message,
+                        "key", (apiKey != null && !apiKey.isBlank()) ? apiKey : "textbelt"
+                    ))
+                    .retrieve()
+                    .body(String.class);
+                boolean ok = response != null && response.contains("\"success\":true");
+                log.setDeliveryStatus(ok ? "SENT" : "FAILED");
+                log.setProviderResponse(response != null ? response : "No response");
+            } catch (Exception ex) {
+                log.setDeliveryStatus("FAILED");
+                log.setProviderResponse(ex.getMessage());
+            }
+            logRepository.save(log);
+            return;
+        }
+
         if (apiKey == null || apiKey.isBlank()) {
             log.setDeliveryStatus("PENDING_PROVIDER_KEY");
-            log.setProviderResponse("FAST2SMS_API_KEY not configured in .env");
+            log.setProviderResponse("Add free FAST2SMS_API_KEY (or SMS_PROVIDER=TEXTBELT) in .env, or use 1-click WhatsApp in Admin");
             logRepository.save(log);
             return;
         }

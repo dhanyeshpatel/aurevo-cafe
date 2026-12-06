@@ -126,6 +126,59 @@ export default function CheckoutPage() {
     }
   };
 
+  const handleRazorpayPay = async () => {
+    if (!order) return;
+    setLoading(true);
+    setError('');
+    try {
+      const rzData = await apiRequest(`/payments/razorpay/initiate/${order.orderCode}`, { method: 'POST' });
+      if (!window.Razorpay) {
+        await new Promise((resolve, reject) => {
+          const script = document.createElement('script');
+          script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+          script.onload = resolve;
+          script.onerror = () => reject(new Error('Failed to load Razorpay Checkout SDK'));
+          document.body.appendChild(script);
+        });
+      }
+      const rzp = new window.Razorpay({
+        key: rzData.keyId,
+        amount: rzData.amountPaise,
+        currency: rzData.currency,
+        name: 'AUREVO CAFE',
+        description: `Order ${order.orderCode}`,
+        order_id: rzData.razorpayOrderId,
+        prefill: {
+          name: order.customer.fullName,
+          email: order.customer.email,
+          contact: order.customer.mobile
+        },
+        theme: { color: '#160f0b' },
+        handler: async (resp) => {
+          try {
+            await apiRequest('/payments/razorpay/verify', {
+              method: 'POST',
+              body: {
+                razorpayOrderId: resp.razorpay_order_id,
+                razorpayPaymentId: resp.razorpay_payment_id,
+                razorpaySignature: resp.razorpay_signature
+              }
+            });
+            const fresh = await apiRequest(`/orders/code/${order.orderCode}`);
+            setOrder(fresh);
+          } catch (err) {
+            setError(err.message);
+          }
+        }
+      });
+      rzp.open();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const gstRate = Number(settings.gstRatePercent || 5);
   const estimatedGst = (cartSubtotal * gstRate) / 100;
   const estimatedDelivery = diningMode === 'DELIVERY' ? Number(settings.deliveryFeeInr || 45) : 0;
@@ -224,6 +277,27 @@ export default function CheckoutPage() {
                       </Link>
                     </div>
                   )}
+
+                  <hr className="my-3" />
+                  <div className="p-3 rounded-3 bg-light border">
+                    <div className="small fw-bold mb-1 d-flex align-items-center gap-1">
+                      <CreditCard size={15} /> Pay via Debit / Credit Card or Netbanking
+                    </div>
+                    {settings.razorpayConfigured ? (
+                      <button
+                        type="button"
+                        disabled={loading}
+                        onClick={handleRazorpayPay}
+                        className="btn btn-espresso btn-sm w-100 rounded-pill mt-1"
+                      >
+                        Pay {formatInr(order.totalInr)} with Card / Netbanking / Wallet
+                      </button>
+                    ) : (
+                      <div className="small text-muted">
+                        Free Razorpay Test/Live keys add karva mate <code>.env</code> ma <code>RAZORPAY_KEY_ID</code> &amp; <code>RAZORPAY_KEY_SECRET</code> nakho—tyarbaad Card &amp; Netbanking button auto-activate thase.
+                      </div>
+                    )}
+                  </div>
                 </div>
               </div>
             )}
