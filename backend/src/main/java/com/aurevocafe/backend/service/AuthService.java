@@ -75,33 +75,40 @@ public class AuthService {
         return new AuthResponse(jwtService.generateToken(customer), toDto(customer));
     }
 
+    public record GuestResolution(Customer customer, String issuedToken) {}
+
     @Transactional
     public Customer resolveOrCreateGuestCustomer(QuickCustomerRequest req) {
+        return resolveOrCreateGuestCustomerWithToken(req).customer();
+    }
+
+    @Transactional
+    public GuestResolution resolveOrCreateGuestCustomerWithToken(QuickCustomerRequest req) {
         String email = req.email().trim().toLowerCase();
         String mobile = normalizeMobile(req.mobile());
 
-        return customerRepository.findByEmailIgnoreCase(email)
-            .or(() -> customerRepository.findByMobile(mobile))
-            .map(existing -> {
-                if (req.defaultAddress() != null && !req.defaultAddress().isBlank()) {
-                    existing.setDefaultAddress(req.defaultAddress().trim());
-                    return customerRepository.save(existing);
-                }
-                return existing;
-            })
-            .orElseGet(() -> {
-                Customer customer = new Customer();
-                customer.setCustomerCode(sequenceRepository.nextCustomerCode());
-                customer.setFullName(req.fullName().trim());
-                customer.setEmail(email);
-                customer.setMobile(mobile);
-                customer.setPasswordHash(passwordEncoder.encode(UUID.randomUUID().toString()));
-                customer.setRole("CUSTOMER");
-                customer.setDefaultAddress(req.defaultAddress());
-                Customer saved = customerRepository.save(customer);
-                notificationService.sendWelcomeGreeting(saved);
-                return saved;
-            });
+        var existingOpt = customerRepository.findByEmailIgnoreCase(email)
+            .or(() -> customerRepository.findByMobile(mobile));
+        if (existingOpt.isPresent()) {
+            Customer existing = existingOpt.get();
+            if (req.defaultAddress() != null && !req.defaultAddress().isBlank()) {
+                existing.setDefaultAddress(req.defaultAddress().trim());
+                existing = customerRepository.save(existing);
+            }
+            return new GuestResolution(existing, null);
+        }
+
+        Customer customer = new Customer();
+        customer.setCustomerCode(sequenceRepository.nextCustomerCode());
+        customer.setFullName(req.fullName().trim());
+        customer.setEmail(email);
+        customer.setMobile(mobile);
+        customer.setPasswordHash(passwordEncoder.encode(UUID.randomUUID().toString()));
+        customer.setRole("CUSTOMER");
+        customer.setDefaultAddress(req.defaultAddress());
+        Customer saved = customerRepository.save(customer);
+        notificationService.sendWelcomeGreeting(saved);
+        return new GuestResolution(saved, jwtService.generateToken(saved));
     }
 
     public Customer getById(Long id) {

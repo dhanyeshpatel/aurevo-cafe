@@ -317,9 +317,18 @@ export default function AdminPortalPage() {
                             <CheckCircle size={14} /> Verify UPI &amp; Bill
                           </button>
                         ) : o.invoiceNumber ? (
-                          <Link href={`/invoice/${o.invoiceNumber}`} className="btn btn-sm btn-outline-dark rounded-pill">
-                            {o.invoiceNumber}
-                          </Link>
+                          <div className="d-flex flex-wrap gap-1">
+                            <Link href={`/invoice/${o.invoiceNumber}`} className="btn btn-sm btn-outline-dark rounded-pill">
+                              {o.invoiceNumber}
+                            </Link>
+                            <button
+                              type="button"
+                              onClick={() => verifyUpi(o.id)}
+                              className="btn btn-sm btn-outline-secondary rounded-pill"
+                            >
+                              Re-verify
+                            </button>
+                          </div>
                         ) : (
                           <span className="text-muted">Awaiting Payment</span>
                         )}

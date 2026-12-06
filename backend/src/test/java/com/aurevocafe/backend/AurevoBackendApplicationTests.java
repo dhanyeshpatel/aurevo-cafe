@@ -100,6 +100,31 @@ class AurevoBackendApplicationTests {
 		assertThat(invoice.paymentReference()).isEqualTo("UPI-UTR-432198765432");
 		assertThat(notificationLogRepository.findByOrderIdOrderByCreatedAtDesc(order.id())).hasSize(2);
 
+		// 4b. Repeat verification returns exact same invoice & verify PDF + ownership isolation
+		InvoiceDto repeated = paymentService.adminVerifyUpiPayment(order.id());
+		assertThat(repeated.invoiceNumber()).isEqualTo(invoice.invoiceNumber());
+
+		AuthenticatedUser cust1 = new AuthenticatedUser(reg.customer().id(), reg.customer().email(), reg.customer().customerCode(), "CUSTOMER");
+		byte[] pdf = orderService.generateInvoicePdf(invoice.invoiceNumber(), cust1);
+		assertThat(new String(pdf, 0, 5)).isEqualTo("%PDF-");
+
+		AuthResponse reg2 = authService.register(new RegisterRequest(
+			"Second Customer",
+			"second." + uniqueSuffix + "@example.com",
+			"+9198766" + uniqueSuffix.substring(uniqueSuffix.length() - 5),
+			"SecretPass@123",
+			"CG Road"
+		));
+		AuthenticatedUser cust2 = new AuthenticatedUser(reg2.customer().id(), reg2.customer().email(), reg2.customer().customerCode(), "CUSTOMER");
+		org.junit.jupiter.api.Assertions.assertThrows(
+			org.springframework.web.server.ResponseStatusException.class,
+			() -> orderService.getInvoiceByNumber(invoice.invoiceNumber(), cust2)
+		);
+		org.junit.jupiter.api.Assertions.assertThrows(
+			org.springframework.web.server.ResponseStatusException.class,
+			() -> orderService.getInvoiceByNumber(invoice.invoiceNumber(), null)
+		);
+
 		// 5. Submit feedback and table reservation
 		Map<String, Object> fb = feedbackAndReservationService.submitFeedback(
 			new FeedbackRequest(order.orderCode(), "Aarav Mehta", reg.customer().email(), 5, 5, 5, "Outstanding Ethiopian pour-over!")

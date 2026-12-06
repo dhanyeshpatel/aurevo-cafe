@@ -20,6 +20,7 @@ public class AppProperties {
     private String razorpayKeySecret = "";
     private String razorpayWebhookSecret = "";
     private String mailFrom = "concierge@aurevocafe.com";
+    private boolean notificationsDeliveryEnabled = true;
     private String smsProvider = "FAST2SMS";
     private String fast2smsApiKey = "";
 
@@ -67,6 +68,9 @@ public class AppProperties {
 
     public String getMailFrom() { return mailFrom; }
     public void setMailFrom(String mailFrom) { this.mailFrom = mailFrom; }
+
+    public boolean isNotificationsDeliveryEnabled() { return notificationsDeliveryEnabled; }
+    public void setNotificationsDeliveryEnabled(boolean notificationsDeliveryEnabled) { this.notificationsDeliveryEnabled = notificationsDeliveryEnabled; }
 
     public String getSmsProvider() { return smsProvider; }
     public void setSmsProvider(String smsProvider) { this.smsProvider = smsProvider; }

@@ -3,25 +3,69 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
-import { Printer, MessageSquareHeart } from 'lucide-react';
+import { Printer, MessageSquareHeart, FileDown } from 'lucide-react';
 import { apiRequest, formatInr } from '@/lib/api';
+import { useShop } from '@/context/ShopContext';
+
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080/api';
 
 export default function InvoicePage() {
   const { invoiceNumber } = useParams();
+  const { auth, hydrated } = useShop();
   const [invoice, setInvoice] = useState(null);
   const [error, setError] = useState('');
+  const [pdfError, setPdfError] = useState('');
+  const [loadingPdf, setLoadingPdf] = useState(false);
 
   useEffect(() => {
-    if (!invoiceNumber) return;
-    apiRequest(`/invoices/${invoiceNumber}`)
-      .then(setInvoice)
-      .catch((err) => setError(err.message));
-  }, [invoiceNumber]);
+    if (!hydrated || !invoiceNumber) return;
+    if (!auth.token) {
+      setError('Authentication required: please sign in as the invoice owner or Admin to view this tax invoice.');
+      return;
+    }
+    apiRequest(`/invoices/${invoiceNumber}`, { token: auth.token })
+      .then((data) => {
+        setInvoice(data);
+        setError('');
+      })
+      .catch((err) => {
+        setInvoice(null);
+        setError(err.message);
+      });
+  }, [invoiceNumber, auth.token, hydrated]);
+
+  const handleOpenPdf = async () => {
+    if (!auth.token || !invoiceNumber) return;
+    setLoadingPdf(true);
+    setPdfError('');
+    try {
+      const res = await fetch(`${API_BASE}/invoices/${invoiceNumber}/pdf`, {
+        headers: { Authorization: `Bearer ${auth.token}` }
+      });
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData.error || `Unable to open PDF (${res.status})`);
+      }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      window.open(url, '_blank', 'noopener,noreferrer');
+    } catch (err) {
+      setPdfError(err.message);
+    } finally {
+      setLoadingPdf(false);
+    }
+  };
 
   if (error) {
     return (
-      <div className="container py-5">
-        <div className="alert alert-danger">{error}</div>
+      <div className="container py-5" style={{ maxWidth: '640px' }}>
+        <div className="alert alert-danger">
+          <div className="fw-bold mb-1">Invoice Access Restricted</div>
+          <div>{error}</div>
+        </div>
+        <Link href="/orders" className="btn btn-espresso rounded-pill px-4">
+          Go to Customer ID Sign In
+        </Link>
       </div>
     );
   }
@@ -37,11 +81,11 @@ export default function InvoicePage() {
   return (
     <div className="py-5">
       <div className="container" style={{ maxWidth: '840px' }}>
-        <div className="d-flex justify-content-between align-items-center mb-3 no-print">
+        <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 no-print">
           <Link href="/orders" className="btn btn-outline-secondary rounded-pill btn-sm px-3">
             &larr; Back to Orders
           </Link>
-          <div className="d-flex gap-2">
+          <div className="d-flex flex-wrap gap-2">
             <Link
               href={`/feedback?order=${invoice.orderCode}`}
               className="btn btn-gold rounded-pill btn-sm px-3 d-inline-flex align-items-center gap-1"
@@ -50,13 +94,23 @@ export default function InvoicePage() {
             </Link>
             <button
               type="button"
+              disabled={loadingPdf}
+              onClick={handleOpenPdf}
+              className="btn btn-outline-dark rounded-pill btn-sm px-3 d-inline-flex align-items-center gap-1"
+            >
+              <FileDown size={15} /> {loadingPdf ? 'Generating PDF...' : 'Open Invoice PDF'}
+            </button>
+            <button
+              type="button"
               onClick={() => window.print()}
               className="btn btn-espresso rounded-pill btn-sm px-3 d-inline-flex align-items-center gap-1"
             >
-              <Printer size={15} /> Print / Save PDF
+              <Printer size={15} /> Print Page
             </button>
           </div>
         </div>
+
+        {pdfError && <div className="alert alert-danger small no-print">{pdfError}</div>}
 
         <div className="surface-card invoice-sheet p-4 p-md-5">
           <div className="d-flex flex-column flex-md-row justify-content-between border-bottom pb-4 mb-4">

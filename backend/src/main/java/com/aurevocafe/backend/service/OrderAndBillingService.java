@@ -4,14 +4,28 @@ import com.aurevocafe.backend.config.JwtAuthFilter.AuthenticatedUser;
 import com.aurevocafe.backend.dto.ApiDtos.*;
 import com.aurevocafe.backend.entity.*;
 import com.aurevocafe.backend.repository.*;
+import com.aurevocafe.backend.service.AuthService.GuestResolution;
+import com.lowagie.text.Document;
+import com.lowagie.text.Element;
+import com.lowagie.text.Font;
+import com.lowagie.text.FontFactory;
+import com.lowagie.text.PageSize;
+import com.lowagie.text.Paragraph;
+import com.lowagie.text.Phrase;
+import com.lowagie.text.pdf.PdfPCell;
+import com.lowagie.text.pdf.PdfPTable;
+import com.lowagie.text.pdf.PdfWriter;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.awt.Color;
+import java.io.ByteArrayOutputStream;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.OffsetDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 @Service
@@ -48,7 +62,8 @@ public class OrderAndBillingService {
 
     @Transactional
     public OrderDto createOrder(CreateOrderRequest req, AuthenticatedUser currentUser) {
-        Customer customer = resolveCustomer(req, currentUser);
+        GuestResolution resolved = resolveCustomerWithToken(req, currentUser);
+        Customer customer = resolved.customer();
         CafeSettings settings = getSettings();
 
         if ("DINE_IN".equals(req.diningMode()) && (req.tableNumber() == null || req.tableNumber().isBlank())) {
@@ -117,7 +132,7 @@ public class OrderAndBillingService {
         order.setTotalInr(grandTotal);
 
         Order saved = orderRepository.save(order);
-        return toOrderDto(saved, null);
+        return toOrderDto(saved, null, resolved.issuedToken());
     }
 
     @Transactional
@@ -190,9 +205,104 @@ public class OrderAndBillingService {
     }
 
     @Transactional(readOnly = true)
-    public InvoiceDto getInvoiceByNumber(String invoiceNumber) {
+    public InvoiceDto getInvoiceByNumber(String invoiceNumber, AuthenticatedUser currentUser) {
+        if (currentUser == null) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Authentication required to view invoice");
+        }
         Invoice inv = invoiceRepository.findByInvoiceNumber(invoiceNumber)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Invoice not found"));
+        boolean isAdmin = "ADMIN".equals(currentUser.role());
+        if (!isAdmin && !inv.getCustomer().getId().equals(currentUser.id())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You do not have permission to view this invoice");
+        }
+        return toInvoiceDto(inv);
+    }
+
+    @Transactional(readOnly = true)
+    public InvoiceDto getInvoiceByNumberInternal(String invoiceNumber) {
+        Invoice inv = invoiceRepository.findByInvoiceNumber(invoiceNumber)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Invoice not found"));
+        return toInvoiceDto(inv);
+    }
+
+    @Transactional(readOnly = true)
+    public byte[] generateInvoicePdf(String invoiceNumber, AuthenticatedUser currentUser) {
+        InvoiceDto dto = getInvoiceByNumber(invoiceNumber, currentUser);
+        try (ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
+            Document doc = new Document(PageSize.A4, 36, 36, 40, 36);
+            PdfWriter.getInstance(doc, baos);
+            doc.open();
+
+            Font titleFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 20, new Color(36, 24, 17));
+            Font subFont = FontFactory.getFont(FontFactory.HELVETICA, 10, new Color(108, 91, 80));
+            Font boldFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 10, new Color(30, 21, 16));
+            Font bodyFont = FontFactory.getFont(FontFactory.HELVETICA, 10, new Color(30, 21, 16));
+
+            Paragraph header = new Paragraph(dto.cafeName(), titleFont);
+            doc.add(header);
+            doc.add(new Paragraph(dto.cafeAddress(), subFont));
+            doc.add(new Paragraph("GSTIN: " + dto.gstin() + "  |  " + dto.cafePhone() + "  |  " + dto.cafeEmail(), subFont));
+            doc.add(new Paragraph(" "));
+
+            Paragraph invTitle = new Paragraph("OFFICIAL GST TAX INVOICE: " + dto.invoiceNumber(), FontFactory.getFont(FontFactory.HELVETICA_BOLD, 13));
+            doc.add(invTitle);
+            doc.add(new Paragraph("Order Code: " + dto.orderCode() + "   |   Issued: "
+                + dto.issuedAt().format(DateTimeFormatter.ofPattern("dd-MMM-yyyy HH:mm")), bodyFont));
+            doc.add(new Paragraph("Customer: " + dto.customerName() + " (" + dto.customerCode() + ")", bodyFont));
+            doc.add(new Paragraph("Email: " + dto.customerEmail() + "   |   Mobile: " + dto.customerMobile(), bodyFont));
+            doc.add(new Paragraph("Service Mode: " + dto.diningMode() + "   |   Payment Ref: " + dto.paymentReference(), bodyFont));
+            doc.add(new Paragraph(" "));
+
+            PdfPTable table = new PdfPTable(new float[]{1f, 4.5f, 1.2f, 1.8f, 2f});
+            table.setWidthPercentage(100);
+            String[] cols = {"#", "Item", "Qty", "Rate (INR)", "Total (INR)"};
+            for (String col : cols) {
+                PdfPCell cell = new PdfPCell(new Phrase(col, boldFont));
+                cell.setBackgroundColor(new Color(242, 234, 220));
+                cell.setPadding(6);
+                table.addCell(cell);
+            }
+
+            int idx = 1;
+            for (OrderItemDto item : dto.items()) {
+                table.addCell(new PdfPCell(new Phrase(String.valueOf(idx++), bodyFont)));
+                String label = item.itemName() + (item.customization() != null && !item.customization().isBlank()
+                    ? " (" + item.customization() + ")" : "");
+                table.addCell(new PdfPCell(new Phrase(label, bodyFont)));
+                PdfPCell qtyCell = new PdfPCell(new Phrase(String.valueOf(item.quantity()), bodyFont));
+                qtyCell.setHorizontalAlignment(Element.ALIGN_CENTER);
+                table.addCell(qtyCell);
+                PdfPCell rateCell = new PdfPCell(new Phrase(item.unitPriceInr().toPlainString(), bodyFont));
+                rateCell.setHorizontalAlignment(Element.ALIGN_RIGHT);
+                table.addCell(rateCell);
+                PdfPCell totCell = new PdfPCell(new Phrase(item.lineTotalInr().toPlainString(), bodyFont));
+                totCell.setHorizontalAlignment(Element.ALIGN_RIGHT);
+                table.addCell(totCell);
+            }
+            doc.add(table);
+            doc.add(new Paragraph(" "));
+
+            Paragraph totals = new Paragraph();
+            totals.setAlignment(Element.ALIGN_RIGHT);
+            totals.add(new Phrase("Subtotal: INR " + dto.subtotalInr().toPlainString() + "\n", bodyFont));
+            totals.add(new Phrase("CGST (2.5%): INR " + dto.cgstInr().toPlainString() + "\n", bodyFont));
+            totals.add(new Phrase("SGST (2.5%): INR " + dto.sgstInr().toPlainString() + "\n", bodyFont));
+            if (dto.deliveryFeeInr().compareTo(BigDecimal.ZERO) > 0) {
+                totals.add(new Phrase("Delivery Fee: INR " + dto.deliveryFeeInr().toPlainString() + "\n", bodyFont));
+            }
+            totals.add(new Phrase("GRAND TOTAL: INR " + dto.grandTotalInr().toPlainString() + "\n",
+                FontFactory.getFont(FontFactory.HELVETICA_BOLD, 12)));
+            doc.add(totals);
+
+            doc.add(new Paragraph("\nThank you for brewing with AUREVO CAFE!", subFont));
+            doc.close();
+            return baos.toByteArray();
+        } catch (Exception ex) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Unable to generate invoice PDF", ex);
+        }
+    }
+
+    private InvoiceDto toInvoiceDto(Invoice inv) {
         CafeSettings settings = getSettings();
         List<OrderItemDto> items = inv.getOrder().getItems().stream()
             .map(i -> new OrderItemDto(i.getId(), i.getMenuItem().getId(), i.getItemName(),
@@ -227,21 +337,26 @@ public class OrderAndBillingService {
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Cafe settings not initialized"));
     }
 
-    private Customer resolveCustomer(CreateOrderRequest req, AuthenticatedUser currentUser) {
+    private GuestResolution resolveCustomerWithToken(CreateOrderRequest req, AuthenticatedUser currentUser) {
         if (currentUser != null) {
-            return authService.getById(currentUser.id());
+            return new GuestResolution(authService.getById(currentUser.id()), null);
         }
         if (req.customerCode() != null && !req.customerCode().isBlank()) {
-            return customerRepository.findByCustomerCodeIgnoreCase(req.customerCode().trim())
+            Customer c = customerRepository.findByCustomerCodeIgnoreCase(req.customerCode().trim())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Customer ID not found: " + req.customerCode()));
+            return new GuestResolution(c, null);
         }
         if (req.guestCustomer() != null) {
-            return authService.resolveOrCreateGuestCustomer(req.guestCustomer());
+            return authService.resolveOrCreateGuestCustomerWithToken(req.guestCustomer());
         }
         throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Login, Customer ID, or Guest customer details required");
     }
 
     private OrderDto toOrderDto(Order o, String invoiceNumber) {
+        return toOrderDto(o, invoiceNumber, null);
+    }
+
+    private OrderDto toOrderDto(Order o, String invoiceNumber, String authToken) {
         List<OrderItemDto> itemDtos = o.getItems().stream()
             .map(i -> new OrderItemDto(
                 i.getId(), i.getMenuItem().getId(), i.getItemName(),
@@ -264,6 +379,7 @@ public class OrderAndBillingService {
             o.getPaymentStatus(),
             o.getNotes(),
             invoiceNumber,
+            authToken,
             itemDtos,
             o.getCreatedAt()
         );

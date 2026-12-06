@@ -110,6 +110,7 @@ public final class ApiDtos {
         String paymentStatus,
         String notes,
         String invoiceNumber,
+        String authToken,
         List<OrderItemDto> items,
         OffsetDateTime createdAt
     ) {}

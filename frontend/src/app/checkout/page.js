@@ -8,7 +8,7 @@ import { useShop } from '@/context/ShopContext';
 import { apiRequest, formatInr } from '@/lib/api';
 
 export default function CheckoutPage() {
-  const { cart, cartSubtotal, auth, clearCart } = useShop();
+  const { cart, cartSubtotal, auth, clearCart, loginSession } = useShop();
 
   const [customerMode, setCustomerMode] = useState(auth.customer ? 'LOGGED_IN' : 'NEW_GUEST');
   const [customerCode, setCustomerCode] = useState(auth.customer?.customerCode || '');
@@ -90,6 +90,9 @@ export default function CheckoutPage() {
         body: payload,
         token: auth.token
       });
+      if (created.authToken) {
+        loginSession({ token: created.authToken, customer: created.customer });
+      }
       setOrder(created);
       clearCart();
 
@@ -179,10 +182,11 @@ export default function CheckoutPage() {
     }
   };
 
+  const round2 = (v) => Math.round((v + Number.EPSILON) * 100) / 100;
   const gstRate = Number(settings.gstRatePercent || 5);
-  const estimatedGst = (cartSubtotal * gstRate) / 100;
+  const estimatedGst = round2((cartSubtotal * gstRate) / 100);
   const estimatedDelivery = diningMode === 'DELIVERY' ? Number(settings.deliveryFeeInr || 45) : 0;
-  const estimatedTotal = cartSubtotal + estimatedGst + estimatedDelivery;
+  const estimatedTotal = round2(cartSubtotal + estimatedGst + estimatedDelivery);
 
   if (order) {
     return (
@@ -226,12 +230,13 @@ export default function CheckoutPage() {
               <div className="row g-4 align-items-center">
                 <div className="col-md-6 text-center">
                   {upiData?.upiConfigured && qrDataUrl ? (
-                    <div className="p-3 border rounded-4 bg-light">
+                    <div className="p-3 border rounded-4 bg-light" data-upi-uri={upiData.upiUri}>
                       <div className="small fw-bold text-uppercase mb-2 d-flex align-items-center justify-content-center gap-1">
                         <QrCode size={16} /> Scan &amp; Pay with Any UPI App
                       </div>
                       <img src={qrDataUrl} alt="AUREVO CAFE UPI QR Code" className="img-fluid rounded-3 mb-2" />
                       <div className="small font-mono-code text-dark fw-semibold">{upiData.upiId}</div>
+                      <div className="small text-muted">Amount: <span className="font-mono-code fw-bold">{formatInr(upiData.amountInr)}</span></div>
                       <div className="small text-muted">GPay • PhonePe • Paytm • BHIM</div>
                     </div>
                   ) : (

@@ -14,10 +14,11 @@ export default function CartPage() {
     apiRequest('/settings/public').then(setSettings).catch(() => {});
   }, []);
 
-  const gst = (cartSubtotal * Number(settings.gstRatePercent || 5)) / 100;
-  const cgst = gst / 2;
-  const sgst = gst - cgst;
-  const total = cartSubtotal + gst;
+  const round2 = (v) => Math.round((v + Number.EPSILON) * 100) / 100;
+  const gst = round2((cartSubtotal * Number(settings.gstRatePercent || 5)) / 100);
+  const cgst = round2(gst / 2);
+  const sgst = round2(gst - cgst);
+  const total = round2(cartSubtotal + cgst + sgst);
 
   if (cart.length === 0) {
     return (

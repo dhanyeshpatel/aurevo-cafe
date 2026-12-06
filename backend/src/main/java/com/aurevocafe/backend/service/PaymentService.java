@@ -131,7 +131,7 @@ public class PaymentService {
             order,
             "UPI-UTR-" + payment.getUpiUtrReference()
         );
-        return orderAndBillingService.getInvoiceByNumber(invoice.getInvoiceNumber());
+        return orderAndBillingService.getInvoiceByNumberInternal(invoice.getInvoiceNumber());
     }
 
     @Transactional
@@ -203,7 +203,7 @@ public class PaymentService {
             payment.getOrder(),
             "RZP-" + req.razorpayPaymentId()
         );
-        return orderAndBillingService.getInvoiceByNumber(invoice.getInvoiceNumber());
+        return orderAndBillingService.getInvoiceByNumberInternal(invoice.getInvoiceNumber());
     }
 
     private Order getOrder(String orderCode) {

@@ -112,6 +112,13 @@ public class NotificationService {
         log.setSubject(subject);
         log.setMessageBody(htmlBody);
 
+        if (!properties.isNotificationsDeliveryEnabled()) {
+            log.setDeliveryStatus("PENDING_PROVIDER_KEY");
+            log.setProviderResponse("Email delivery disabled in test mode");
+            logRepository.save(log);
+            return;
+        }
+
         if (smtpUsername == null || smtpUsername.isBlank() || smtpPassword == null || smtpPassword.isBlank()) {
             log.setDeliveryStatus("PENDING_PROVIDER_KEY");
             log.setProviderResponse("SMTP_USERNAME or SMTP_PASSWORD not configured in .env");
@@ -144,6 +151,13 @@ public class NotificationService {
         log.setRecipient(mobile);
         log.setSubject("AUREVO CAFE SMS Greeting");
         log.setMessageBody(message);
+
+        if (!properties.isNotificationsDeliveryEnabled()) {
+            log.setDeliveryStatus("PENDING_PROVIDER_KEY");
+            log.setProviderResponse("SMS delivery disabled in test mode");
+            logRepository.save(log);
+            return;
+        }
 
         String provider = properties.getSmsProvider() != null ? properties.getSmsProvider().trim().toUpperCase() : "FAST2SMS";
         String apiKey = properties.getFast2smsApiKey();
