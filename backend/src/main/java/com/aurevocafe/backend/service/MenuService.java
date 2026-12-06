@@ -9,6 +9,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
+import java.text.Normalizer;
 import java.util.List;
 
 @Service
@@ -20,29 +21,62 @@ public class MenuService {
         this.menuItemRepository = menuItemRepository;
     }
 
-    public List<MenuItem> list(String category, String region, String origin, String servingTemp, boolean vegOnly, boolean featuredOnly, String search) {
-        String cat = (category == null || category.isBlank() || category.equalsIgnoreCase("ALL")) ? null : category.trim();
-        String reg = (region == null || region.isBlank() || region.equalsIgnoreCase("ALL")) ? null : region.trim().toLowerCase();
-        String org = (origin == null || origin.isBlank() || origin.equalsIgnoreCase("ALL")) ? null : origin.trim().toLowerCase();
-        String temp = (servingTemp == null || servingTemp.isBlank() || servingTemp.equalsIgnoreCase("ALL")) ? null : servingTemp.trim().toLowerCase();
-        String q = (search == null || search.isBlank()) ? null : search.trim().toLowerCase();
+    public static String foldAccents(String input) {
+        if (input == null || input.isBlank()) return "";
+        String replaced = input.replace('đ', 'd').replace('Đ', 'D');
+        return Normalizer.normalize(replaced, Normalizer.Form.NFD)
+            .replaceAll("\\p{InCombiningDiacriticalMarks}+", "")
+            .toLowerCase()
+            .trim();
+    }
+
+    public List<MenuItem> list(
+        String category,
+        String region,
+        String origin,
+        String servingTemp,
+        String preparation,
+        String roast,
+        String grind,
+        String availability,
+        boolean vegOnly,
+        boolean featuredOnly,
+        String search
+    ) {
+        String cat = blankToNull(category);
+        String reg = foldAccents(blankToNull(region));
+        String org = foldAccents(blankToNull(origin));
+        String temp = foldAccents(blankToNull(servingTemp));
+        String prep = foldAccents(blankToNull(preparation));
+        String rst = foldAccents(blankToNull(roast));
+        String grd = foldAccents(blankToNull(grind));
+        String avail = blankToNull(availability);
+        String q = foldAccents(blankToNull(search));
 
         return menuItemRepository.findByCatalogStatusOrderByIsFeaturedDescIdAsc("PUBLISHED").stream()
             .filter(m -> cat == null || m.getCategory().equalsIgnoreCase(cat))
-            .filter(m -> reg == null || (m.getRegion() != null && m.getRegion().toLowerCase().contains(reg)))
-            .filter(m -> org == null || m.getOriginCountry().toLowerCase().contains(org))
-            .filter(m -> temp == null || (m.getServingTemp() != null && m.getServingTemp().toLowerCase().contains(temp)))
+            .filter(m -> reg.isEmpty() || foldAccents(m.getRegion()).contains(reg))
+            .filter(m -> org.isEmpty() || foldAccents(m.getOriginCountry()).contains(org) || foldAccents(m.getGrowingRegion()).contains(org))
+            .filter(m -> temp.isEmpty() || foldAccents(m.getServingTemp()).contains(temp))
+            .filter(m -> prep.isEmpty() || foldAccents(m.getBrewingMethod()).contains(prep) || foldAccents(m.getSubcategory()).contains(prep))
+            .filter(m -> rst.isEmpty() || foldAccents(m.getRoastLevel()).equals(rst))
+            .filter(m -> grd.isEmpty() || foldAccents(m.getGrindOptions()).contains(grd))
+            .filter(m -> avail == null
+                || ("IN_STOCK".equalsIgnoreCase(avail) && m.getPriceInr() != null && Boolean.TRUE.equals(m.getIsAvailable()) && m.getStockQty() > 0)
+                || ("PENDING".equalsIgnoreCase(avail) && (m.getPriceInr() == null || !Boolean.TRUE.equals(m.getIsAvailable()) || m.getStockQty() <= 0)))
             .filter(m -> !vegOnly || Boolean.TRUE.equals(m.getIsVeg()))
             .filter(m -> !featuredOnly || Boolean.TRUE.equals(m.getIsFeatured()))
-            .filter(m -> q == null
-                || m.getName().toLowerCase().contains(q)
-                || (m.getLocalName() != null && m.getLocalName().toLowerCase().contains(q))
-                || (m.getAliases() != null && m.getAliases().toLowerCase().contains(q))
-                || m.getIngredients().toLowerCase().contains(q)
-                || m.getOriginCountry().toLowerCase().contains(q)
-                || (m.getRegion() != null && m.getRegion().toLowerCase().contains(q))
-                || m.getTastingNotes().toLowerCase().contains(q)
-                || m.getSubcategory().toLowerCase().contains(q))
+            .filter(m -> q.isEmpty()
+                || foldAccents(m.getName()).contains(q)
+                || foldAccents(m.getLocalName()).contains(q)
+                || foldAccents(m.getAliases()).contains(q)
+                || foldAccents(m.getIngredients()).contains(q)
+                || foldAccents(m.getOriginCountry()).contains(q)
+                || foldAccents(m.getGrowingRegion()).contains(q)
+                || foldAccents(m.getVariety()).contains(q)
+                || foldAccents(m.getRegion()).contains(q)
+                || foldAccents(m.getTastingNotes()).contains(q)
+                || foldAccents(m.getSubcategory()).contains(q))
             .toList();
     }
 
@@ -105,6 +139,11 @@ public class MenuService {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Menu item not found");
         }
         menuItemRepository.deleteById(id);
+    }
+
+    private String blankToNull(String val) {
+        if (val == null || val.isBlank() || val.equalsIgnoreCase("ALL")) return null;
+        return val.trim();
     }
 
     private void applyRequest(MenuItem item, MenuItemRequest req) {

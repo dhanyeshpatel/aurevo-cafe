@@ -35,6 +35,48 @@ CREATE TABLE IF NOT EXISTS customers (
     created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
+CREATE TABLE IF NOT EXISTS coffee_varieties (
+    id BIGSERIAL PRIMARY KEY,
+    slug VARCHAR(120) UNIQUE NOT NULL,
+    name VARCHAR(120) NOT NULL,
+    species VARCHAR(60) NOT NULL,
+    lineage VARCHAR(220),
+    aliases TEXT,
+    wcr_verified BOOLEAN NOT NULL DEFAULT TRUE,
+    notes TEXT NOT NULL,
+    source_name VARCHAR(180) NOT NULL,
+    source_url VARCHAR(350) NOT NULL,
+    verified_date DATE NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS coffee_origins (
+    id BIGSERIAL PRIMARY KEY,
+    slug VARCHAR(140) UNIQUE NOT NULL,
+    country VARCHAR(100) NOT NULL,
+    macro_region VARCHAR(80) NOT NULL,
+    growing_region VARCHAR(140) NOT NULL,
+    local_name VARCHAR(160),
+    aliases TEXT,
+    species VARCHAR(100) NOT NULL,
+    processing_methods VARCHAR(220) NOT NULL,
+    elevation_masl VARCHAR(80),
+    origin_story TEXT NOT NULL,
+    image_url VARCHAR(255),
+    image_alt VARCHAR(300),
+    image_caption VARCHAR(240),
+    image_source VARCHAR(350),
+    source_name VARCHAR(220) NOT NULL,
+    source_url VARCHAR(350) NOT NULL,
+    verified_date DATE NOT NULL,
+    ico_member BOOLEAN NOT NULL DEFAULT TRUE
+);
+
+CREATE TABLE IF NOT EXISTS origin_varieties (
+    origin_id BIGINT NOT NULL REFERENCES coffee_origins(id) ON DELETE CASCADE,
+    variety_id BIGINT NOT NULL REFERENCES coffee_varieties(id) ON DELETE CASCADE,
+    PRIMARY KEY (origin_id, variety_id)
+);
+
 CREATE TABLE IF NOT EXISTS menu_items (
     id BIGSERIAL PRIMARY KEY,
     slug VARCHAR(140) UNIQUE NOT NULL,
@@ -64,7 +106,7 @@ CREATE TABLE IF NOT EXISTS menu_items (
     image_url VARCHAR(255),
     image_alt VARCHAR(300),
     image_source VARCHAR(350),
-    origin_id BIGINT,
+    origin_id BIGINT REFERENCES coffee_origins(id),
     growing_region VARCHAR(120),
     species VARCHAR(60),
     variety VARCHAR(160),
@@ -184,6 +226,9 @@ CREATE TABLE IF NOT EXISTS table_reservations (
 );
 
 CREATE INDEX IF NOT EXISTS idx_menu_category ON menu_items(category, is_available);
+CREATE INDEX IF NOT EXISTS idx_menu_catalog_status ON menu_items(catalog_status, region);
+CREATE INDEX IF NOT EXISTS idx_origins_country ON coffee_origins(macro_region, country);
+CREATE INDEX IF NOT EXISTS idx_menu_origin_id ON menu_items(origin_id);
 CREATE INDEX IF NOT EXISTS idx_orders_customer ON orders(customer_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_invoices_number ON invoices(invoice_number);
 CREATE INDEX IF NOT EXISTS idx_payments_order ON payments(order_id);

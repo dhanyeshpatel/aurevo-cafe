@@ -8,9 +8,15 @@ import BrewRitual from '@/components/BrewRitual';
 
 export default function HomePage() {
   const [reviews, setReviews] = useState([]);
+  const [originCounts, setOriginCounts] = useState(null);
 
   useEffect(() => {
     apiRequest('/feedback').then((data) => setReviews(data.slice(0, 3))).catch(() => {});
+    apiRequest('/origins')
+      .then((data) => {
+        if (data?.counts) setOriginCounts(data.counts);
+      })
+      .catch(() => {});
   }, []);
 
   const origins = [
@@ -51,7 +57,9 @@ export default function HomePage() {
 
               <div className="row g-3 mt-5 pt-3 border-top border-secondary border-opacity-25">
                 <div className="col-4">
-                  <div className="h3 fw-bold text-warning mb-0">12+</div>
+                  <div className="h3 fw-bold text-warning mb-0">
+                    {originCounts?.producingCountries ?? 'Global'}
+                  </div>
                   <div className="small text-light opacity-75">Global Coffee Origins</div>
                 </div>
                 <div className="col-4">

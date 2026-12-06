@@ -63,7 +63,7 @@ class AurevoBackendApplicationTests {
 	@Test
 	void endToEndOrderUpiBillingGreetingAndFeedbackFlow() {
 		// 1. Verify published global coffee, bean, and food items with ingredients (no drafts)
-		List<MenuItem> items = menuService.list("ALL", "ALL", "ALL", "ALL", false, false, null);
+		List<MenuItem> items = menuService.list("ALL", "ALL", "ALL", "ALL", "ALL", "ALL", "ALL", "ALL", false, false, null);
 		assertThat(items).hasSizeGreaterThanOrEqualTo(24);
 		assertThat(items).allMatch(m -> "PUBLISHED".equals(m.getCatalogStatus()));
 		assertThat(items).allMatch(m -> m.getIngredients() != null && !m.getIngredients().isBlank());
@@ -80,8 +80,11 @@ class AurevoBackendApplicationTests {
 		assertThat(originSummary.originProfilesCount()).isGreaterThanOrEqualTo(40);
 		assertThat(originSummary.varietiesCount()).isGreaterThanOrEqualTo(20);
 
-		// 1c. Verify alias search and unapproved price ordering block
-		List<MenuItem> aliasMatch = menuService.list("GLOBAL_COFFEE", "ALL", "ALL", "ALL", false, false, "phenti hui");
+		// 1c. Verify accent-insensitive search ("ca phe") & alias search and unapproved price ordering block
+		List<MenuItem> accentMatch = menuService.list("GLOBAL_COFFEE", "ALL", "ALL", "ALL", "ALL", "ALL", "ALL", "ALL", false, false, "ca phe");
+		assertThat(accentMatch).extracting(MenuItem::getSlug).contains("vietnamese-ca-phe-sua-da", "ca-phe-trung");
+
+		List<MenuItem> aliasMatch = menuService.list("GLOBAL_COFFEE", "ALL", "ALL", "ALL", "ALL", "ALL", "ALL", "ALL", false, false, "phenti hui");
 		assertThat(aliasMatch).extracting(MenuItem::getSlug).contains("indian-beaten-coffee");
 		MenuItem unapproved = aliasMatch.stream().filter(m -> m.getSlug().equals("indian-beaten-coffee")).findFirst().orElseThrow();
 		assertThat(unapproved.getPriceInr()).isNull();

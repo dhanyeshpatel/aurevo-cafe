@@ -21,6 +21,17 @@ export default function MenuDetailPage() {
   const [grind, setGrind] = useState('Whole Bean');
   const [added, setAdded] = useState(false);
 
+  const [backHref, setBackHref] = useState('/menu');
+
+  useEffect(() => {
+    try {
+      const saved = sessionStorage.getItem('aurevo_menu_qs');
+      if (saved) setBackHref(`/menu?${saved}`);
+    } catch {
+      // ignore storage unavailability
+    }
+  }, []);
+
   useEffect(() => {
     if (!slug) return;
     apiRequest(`/menu/${slug}`)
@@ -44,7 +55,7 @@ export default function MenuDetailPage() {
     return (
       <div className="container py-5">
         <div className="alert alert-danger">{error || 'Item not found'}</div>
-        <Link href="/menu" className="btn btn-espresso">Back to Menu</Link>
+        <Link href={backHref} className="btn btn-espresso">Back to Menu</Link>
       </div>
     );
   }
@@ -68,8 +79,8 @@ export default function MenuDetailPage() {
   return (
     <div className="py-5">
       <div className="container">
-        <Link href="/menu" className="btn btn-link text-dark text-decoration-none ps-0 mb-3 d-inline-flex align-items-center gap-2">
-          <ArrowLeft size={16} /> Back to World Menu
+        <Link href={backHref} className="btn btn-link text-dark text-decoration-none ps-0 mb-3 d-inline-flex align-items-center gap-2">
+          <ArrowLeft size={16} /> Back to Catalog
         </Link>
 
         <div className="row g-5 align-items-start">

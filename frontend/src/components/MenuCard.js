@@ -6,7 +6,7 @@ import { Plus, Check, Globe, Leaf, Flame, Thermometer } from 'lucide-react';
 import { useShop } from '@/context/ShopContext';
 import { formatInr } from '@/lib/api';
 
-export default function MenuCard({ item }) {
+export default function MenuCard({ item, eager = false }) {
   const { addToCart } = useShop();
   const [added, setAdded] = useState(false);
 
@@ -28,7 +28,7 @@ export default function MenuCard({ item }) {
             src={item.imageUrl}
             alt={item.imageAlt || item.name}
             className="menu-card-img"
-            loading="lazy"
+            loading={eager ? 'eager' : 'lazy'}
           />
           <span className="origin-pill d-inline-flex align-items-center gap-1">
             <Globe size={12} /> {item.originCountry}

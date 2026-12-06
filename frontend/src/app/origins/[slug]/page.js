@@ -10,6 +10,16 @@ export default function OriginDetailPage() {
   const { slug } = useParams();
   const [origin, setOrigin] = useState(null);
   const [error, setError] = useState('');
+  const [backHref, setBackHref] = useState('/menu?category=COFFEE_BEANS&view=origins');
+
+  useEffect(() => {
+    try {
+      const saved = sessionStorage.getItem('aurevo_menu_qs');
+      if (saved) setBackHref(`/menu?${saved}`);
+    } catch {
+      // ignore storage unavailability
+    }
+  }, []);
 
   useEffect(() => {
     if (!slug) return;
@@ -22,7 +32,7 @@ export default function OriginDetailPage() {
     return (
       <div className="container py-5">
         <div className="alert alert-danger">{error}</div>
-        <Link href="/menu?category=COFFEE_BEANS&view=origins" className="btn btn-espresso">
+        <Link href={backHref} className="btn btn-espresso">
           Back to Explore Origins
         </Link>
       </div>
@@ -41,7 +51,7 @@ export default function OriginDetailPage() {
     <div className="py-5">
       <div className="container">
         <Link
-          href="/menu?category=COFFEE_BEANS&view=origins"
+          href={backHref}
           className="btn btn-link text-dark text-decoration-none ps-0 mb-3 d-inline-flex align-items-center gap-2"
         >
           <ArrowLeft size={16} /> Back to Explore Origins

@@ -22,11 +22,19 @@ public class MenuController {
         @RequestParam(required = false) String region,
         @RequestParam(required = false) String origin,
         @RequestParam(required = false) String servingTemp,
+        @RequestParam(required = false) String preparation,
+        @RequestParam(required = false) String roast,
+        @RequestParam(required = false) String grind,
+        @RequestParam(required = false) String availability,
         @RequestParam(defaultValue = "false") boolean vegOnly,
         @RequestParam(defaultValue = "false") boolean featuredOnly,
         @RequestParam(required = false) String search
     ) {
-        return menuService.list(category, region, origin, servingTemp, vegOnly, featuredOnly, search);
+        return menuService.list(
+            category, region, origin, servingTemp,
+            preparation, roast, grind, availability,
+            vegOnly, featuredOnly, search
+        );
     }
 
     @GetMapping("/{slug}")

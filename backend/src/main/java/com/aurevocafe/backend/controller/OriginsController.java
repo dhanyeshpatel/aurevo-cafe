@@ -6,6 +6,7 @@ import com.aurevocafe.backend.entity.MenuItem;
 import com.aurevocafe.backend.repository.CoffeeOriginRepository;
 import com.aurevocafe.backend.repository.CoffeeVarietyRepository;
 import com.aurevocafe.backend.repository.MenuItemRepository;
+import com.aurevocafe.backend.service.MenuService;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
@@ -86,10 +87,10 @@ public class OriginsController {
         @RequestParam(required = false) String variety,
         @RequestParam(required = false) String search
     ) {
-        String reg = normalize(macroRegion);
-        String ctry = normalize(country);
+        String reg = MenuService.foldAccents(normalize(macroRegion));
+        String ctry = MenuService.foldAccents(normalize(country));
         String varSlug = normalize(variety);
-        String q = normalize(search);
+        String q = MenuService.foldAccents(normalize(search));
 
         List<CoffeeOrigin> allOrigins = originRepository.findAllByOrderByMacroRegionAscCountryAscGrowingRegionAsc();
         List<MenuItem> publishedBeans = menuItemRepository.findByCatalogStatusOrderByIsFeaturedDescIdAsc("PUBLISHED").stream()
@@ -97,19 +98,19 @@ public class OriginsController {
             .toList();
 
         List<OriginDto> filtered = allOrigins.stream()
-            .filter(o -> reg == null || o.getMacroRegion().equalsIgnoreCase(reg))
-            .filter(o -> ctry == null || o.getCountry().equalsIgnoreCase(ctry))
+            .filter(o -> reg.isEmpty() || MenuService.foldAccents(o.getMacroRegion()).equals(reg))
+            .filter(o -> ctry.isEmpty() || MenuService.foldAccents(o.getCountry()).equals(ctry))
             .filter(o -> varSlug == null || o.getVarieties().stream().anyMatch(v -> v.getSlug().equalsIgnoreCase(varSlug)))
-            .filter(o -> q == null
-                || o.getCountry().toLowerCase().contains(q)
-                || o.getGrowingRegion().toLowerCase().contains(q)
-                || o.getMacroRegion().toLowerCase().contains(q)
-                || (o.getLocalName() != null && o.getLocalName().toLowerCase().contains(q))
-                || (o.getAliases() != null && o.getAliases().toLowerCase().contains(q))
-                || o.getSpecies().toLowerCase().contains(q)
+            .filter(o -> q.isEmpty()
+                || MenuService.foldAccents(o.getCountry()).contains(q)
+                || MenuService.foldAccents(o.getGrowingRegion()).contains(q)
+                || MenuService.foldAccents(o.getMacroRegion()).contains(q)
+                || MenuService.foldAccents(o.getLocalName()).contains(q)
+                || MenuService.foldAccents(o.getAliases()).contains(q)
+                || MenuService.foldAccents(o.getSpecies()).contains(q)
                 || o.getVarieties().stream().anyMatch(v ->
-                    v.getName().toLowerCase().contains(q)
-                    || (v.getAliases() != null && v.getAliases().toLowerCase().contains(q))))
+                    MenuService.foldAccents(v.getName()).contains(q)
+                    || MenuService.foldAccents(v.getAliases()).contains(q)))
             .map(o -> toDto(o, publishedBeans))
             .toList();
 
