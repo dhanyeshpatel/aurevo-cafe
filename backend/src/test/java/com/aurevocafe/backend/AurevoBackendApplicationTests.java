@@ -5,9 +5,11 @@ import com.aurevocafe.backend.dto.ApiDtos.*;
 import com.aurevocafe.backend.entity.CafeSettings;
 import com.aurevocafe.backend.entity.MenuItem;
 import com.aurevocafe.backend.repository.CafeSettingsRepository;
+import com.aurevocafe.backend.repository.MenuItemRepository;
 import com.aurevocafe.backend.repository.NotificationLogRepository;
 import com.aurevocafe.backend.service.AuthService;
 import com.aurevocafe.backend.service.FeedbackAndReservationService;
+import com.aurevocafe.backend.service.GlobalCoffeeCatalogImporter;
 import com.aurevocafe.backend.service.MenuService;
 import com.aurevocafe.backend.service.OrderAndBillingService;
 import com.aurevocafe.backend.service.PaymentService;
@@ -48,12 +50,31 @@ class AurevoBackendApplicationTests {
 	@Autowired
 	private CafeSettingsRepository settingsRepository;
 
+	@Autowired
+	private MenuItemRepository menuItemRepository;
+
+	@Autowired
+	private GlobalCoffeeCatalogImporter catalogImporter;
+
 	@Test
 	void endToEndOrderUpiBillingGreetingAndFeedbackFlow() {
-		// 1. Verify seeded 24 global coffee, bean, and food items with ingredients
-		List<MenuItem> items = menuService.list("ALL", "ALL", false, false, null);
+		// 1. Verify published global coffee, bean, and food items with ingredients (no drafts)
+		List<MenuItem> items = menuService.list("ALL", "ALL", "ALL", "ALL", false, false, null);
 		assertThat(items).hasSizeGreaterThanOrEqualTo(24);
+		assertThat(items).allMatch(m -> "PUBLISHED".equals(m.getCatalogStatus()));
 		assertThat(items).allMatch(m -> m.getIngredients() != null && !m.getIngredients().isBlank());
+
+		// 1b. Verify repeatable catalog import adds zero duplicates and preserves existing prices/stock
+		var summary = catalogImporter.importCatalog();
+		assertThat(summary.newlyInsertedPublished()).isZero();
+		assertThat(summary.newlyInsertedDraft()).isZero();
+
+		// 1c. Verify alias search and unapproved price ordering block
+		List<MenuItem> aliasMatch = menuService.list("GLOBAL_COFFEE", "ALL", "ALL", "ALL", false, false, "phenti hui");
+		assertThat(aliasMatch).extracting(MenuItem::getSlug).contains("indian-beaten-coffee");
+		MenuItem unapproved = aliasMatch.stream().filter(m -> m.getSlug().equals("indian-beaten-coffee")).findFirst().orElseThrow();
+		assertThat(unapproved.getPriceInr()).isNull();
+		assertThat(unapproved.getIsAvailable()).isFalse();
 
 		// 2. Register a customer and verify AUR-CUST ID + welcome greeting log
 		String uniqueSuffix = String.valueOf(System.nanoTime());

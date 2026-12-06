@@ -7,6 +7,7 @@ import com.aurevocafe.backend.entity.NotificationLog;
 import com.aurevocafe.backend.entity.TableReservation;
 import com.aurevocafe.backend.repository.*;
 import com.aurevocafe.backend.service.AuthService;
+import com.aurevocafe.backend.service.GlobalCoffeeCatalogImporter;
 import com.aurevocafe.backend.service.MenuService;
 import com.aurevocafe.backend.service.OrderAndBillingService;
 import com.aurevocafe.backend.service.PaymentService;
@@ -25,6 +26,7 @@ public class AdminController {
     private final OrderAndBillingService orderService;
     private final PaymentService paymentService;
     private final MenuService menuService;
+    private final GlobalCoffeeCatalogImporter catalogImporter;
     private final CustomerRepository customerRepository;
     private final MenuItemRepository menuItemRepository;
     private final OrderRepository orderRepository;
@@ -37,6 +39,7 @@ public class AdminController {
         OrderAndBillingService orderService,
         PaymentService paymentService,
         MenuService menuService,
+        GlobalCoffeeCatalogImporter catalogImporter,
         CustomerRepository customerRepository,
         MenuItemRepository menuItemRepository,
         OrderRepository orderRepository,
@@ -48,6 +51,7 @@ public class AdminController {
         this.orderService = orderService;
         this.paymentService = paymentService;
         this.menuService = menuService;
+        this.catalogImporter = catalogImporter;
         this.customerRepository = customerRepository;
         this.menuItemRepository = menuItemRepository;
         this.orderRepository = orderRepository;
@@ -107,6 +111,21 @@ public class AdminController {
         return customerRepository.findAllByOrderByCreatedAtDesc().stream()
             .map(AuthService::toDto)
             .toList();
+    }
+
+    @GetMapping("/menu")
+    public List<MenuItem> adminMenu() {
+        return menuService.listAllForAdmin();
+    }
+
+    @PostMapping("/menu/import-catalog")
+    public GlobalCoffeeCatalogImporter.ImportSummary importCatalog() {
+        return catalogImporter.importCatalog();
+    }
+
+    @PatchMapping("/menu/{id}/approve")
+    public MenuItem approveMenuItem(@PathVariable Long id, @Valid @RequestBody ApproveMenuItemRequest req) {
+        return menuService.approvePricingAndStock(id, req.priceInr(), req.stockQty(), req.isAvailable(), req.catalogStatus());
     }
 
     @PostMapping("/menu")

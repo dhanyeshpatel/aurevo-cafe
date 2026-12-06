@@ -2,7 +2,7 @@
 
 import { Suspense, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { Search, Leaf, SlidersHorizontal } from 'lucide-react';
+import { Search, Leaf, SlidersHorizontal, Globe } from 'lucide-react';
 import { apiRequest } from '@/lib/api';
 import MenuCard from '@/components/MenuCard';
 
@@ -14,7 +14,8 @@ function MenuContent() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [category, setCategory] = useState(initialCat);
-  const [origin, setOrigin] = useState('ALL');
+  const [region, setRegion] = useState('ALL');
+  const [servingTemp, setServingTemp] = useState('ALL');
   const [vegOnly, setVegOnly] = useState(false);
   const [search, setSearch] = useState('');
 
@@ -29,8 +30,8 @@ function MenuContent() {
       .finally(() => setLoading(false));
   }, []);
 
-  const origins = useMemo(() => {
-    const set = new Set(items.map((i) => i.originCountry));
+  const regions = useMemo(() => {
+    const set = new Set(items.map((i) => i.region).filter(Boolean));
     return ['ALL', ...Array.from(set).sort()];
   }, [items]);
 
@@ -38,19 +39,23 @@ function MenuContent() {
     const q = search.trim().toLowerCase();
     return items.filter((item) => {
       if (category !== 'ALL' && item.category !== category) return false;
-      if (origin !== 'ALL' && item.originCountry !== origin) return false;
+      if (region !== 'ALL' && item.region !== region) return false;
+      if (servingTemp !== 'ALL') {
+        const t = (item.servingTemp || '').toLowerCase();
+        if (!t.includes(servingTemp.toLowerCase())) return false;
+      }
       if (vegOnly && !item.isVeg) return false;
       if (q) {
-        const haystack = `${item.name} ${item.originCountry} ${item.ingredients} ${item.tastingNotes} ${item.subcategory}`.toLowerCase();
+        const haystack = `${item.name} ${item.localName || ''} ${item.aliases || ''} ${item.originCountry} ${item.region || ''} ${item.ingredients} ${item.tastingNotes} ${item.subcategory}`.toLowerCase();
         if (!haystack.includes(q)) return false;
       }
       return true;
     });
-  }, [items, category, origin, vegOnly, search]);
+  }, [items, category, region, servingTemp, vegOnly, search]);
 
   const tabs = [
     { key: 'ALL', label: 'All Offerings' },
-    { key: 'GLOBAL_COFFEE', label: 'Global Coffees' },
+    { key: 'GLOBAL_COFFEE', label: 'World Coffees' },
     { key: 'COFFEE_BEANS', label: 'Coffee Beans' },
     { key: 'FOOD_PAIRING', label: 'Food & Bakery' }
   ];
@@ -62,10 +67,10 @@ function MenuContent() {
           <span className="text-uppercase small fw-bold" style={{ color: '#8b5e34', letterSpacing: '0.14em' }}>
             Traceable Craft Catalog
           </span>
-          <h1 className="display-4 fw-bold">Global Coffees, Beans &amp; Pairings</h1>
-          <p className="text-muted mx-auto" style={{ maxWidth: '640px' }}>
-            Every cup, whole-bean pack, and freshly baked pairing lists its country of origin, roast profile,
-            and complete ingredients used inside.
+          <h1 className="display-4 fw-bold">World Coffees, Beans &amp; Pairings</h1>
+          <p className="text-muted mx-auto" style={{ maxWidth: '680px' }}>
+            Search by canonical name, local spelling, or alias (such as <em>phenti hui</em>, <em>cafecito</em>, <em>djar</em>, or <em>frappé</em>).
+            Every published creation lists its region, brewing method, ingredients, and allergens.
           </p>
         </div>
 
@@ -87,7 +92,7 @@ function MenuContent() {
           </div>
 
           <div className="row g-3 align-items-center">
-            <div className="col-md-5">
+            <div className="col-lg-4">
               <div className="input-group">
                 <span className="input-group-text bg-white">
                   <Search size={16} />
@@ -95,33 +100,50 @@ function MenuContent() {
                 <input
                   type="text"
                   className="form-control"
-                  placeholder="Search coffee, bean, or ingredient (e.g. saffron, oat, pistachio)..."
+                  placeholder="Search drink, local name, alias, or ingredient..."
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                 />
               </div>
             </div>
 
-            <div className="col-md-4">
+            <div className="col-md-4 col-lg-3">
               <div className="input-group">
                 <span className="input-group-text bg-white">
-                  <SlidersHorizontal size={16} />
+                  <Globe size={16} />
                 </span>
                 <select
                   className="form-select"
-                  value={origin}
-                  onChange={(e) => setOrigin(e.target.value)}
+                  value={region}
+                  onChange={(e) => setRegion(e.target.value)}
                 >
-                  {origins.map((o) => (
-                    <option key={o} value={o}>
-                      {o === 'ALL' ? 'All Origins / Countries' : o}
+                  {regions.map((r) => (
+                    <option key={r} value={r}>
+                      {r === 'ALL' ? 'All World Regions' : r}
                     </option>
                   ))}
                 </select>
               </div>
             </div>
 
-            <div className="col-md-3">
+            <div className="col-md-4 col-lg-3">
+              <div className="input-group">
+                <span className="input-group-text bg-white">
+                  <SlidersHorizontal size={16} />
+                </span>
+                <select
+                  className="form-select"
+                  value={servingTemp}
+                  onChange={(e) => setServingTemp(e.target.value)}
+                >
+                  <option value="ALL">Hot &amp; Iced</option>
+                  <option value="Hot">Hot</option>
+                  <option value="Iced">Iced</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="col-md-4 col-lg-2">
               <button
                 type="button"
                 onClick={() => setVegOnly((v) => !v)}
@@ -130,7 +152,7 @@ function MenuContent() {
                 }`}
               >
                 <Leaf size={16} />
-                <span>Pure Veg Only</span>
+                <span>Veg</span>
               </button>
             </div>
           </div>
@@ -146,13 +168,14 @@ function MenuContent() {
         ) : filtered.length === 0 ? (
           <div className="surface-card p-5 text-center">
             <h5>No creations match your filters</h5>
-            <p className="text-muted mb-3">Try clearing your search or selecting All Origins.</p>
+            <p className="text-muted mb-3">Try clearing your search or selecting All World Regions.</p>
             <button
               type="button"
               className="btn btn-espresso rounded-pill px-4"
               onClick={() => {
                 setCategory('ALL');
-                setOrigin('ALL');
+                setRegion('ALL');
+                setServingTemp('ALL');
                 setSearch('');
                 setVegOnly(false);
               }}

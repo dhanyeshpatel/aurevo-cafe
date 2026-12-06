@@ -19,12 +19,14 @@ public class MenuController {
     @GetMapping
     public List<MenuItem> list(
         @RequestParam(required = false) String category,
+        @RequestParam(required = false) String region,
         @RequestParam(required = false) String origin,
+        @RequestParam(required = false) String servingTemp,
         @RequestParam(defaultValue = "false") boolean vegOnly,
         @RequestParam(defaultValue = "false") boolean featuredOnly,
         @RequestParam(required = false) String search
     ) {
-        return menuService.list(category, origin, vegOnly, featuredOnly, search);
+        return menuService.list(category, region, origin, servingTemp, vegOnly, featuredOnly, search);
     }
 
     @GetMapping("/{slug}")

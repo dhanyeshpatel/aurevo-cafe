@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
-import { Plus, Check, Globe, Leaf, Flame } from 'lucide-react';
+import { Plus, Check, Globe, Leaf, Flame, Thermometer } from 'lucide-react';
 import { useShop } from '@/context/ShopContext';
 import { formatInr } from '@/lib/api';
 
@@ -10,7 +10,11 @@ export default function MenuCard({ item }) {
   const { addToCart } = useShop();
   const [added, setAdded] = useState(false);
 
+  const hasApprovedPrice = item.priceInr !== null && item.priceInr !== undefined && Number(item.priceInr) > 0;
+  const isOrderable = hasApprovedPrice && Boolean(item.isAvailable) && Number(item.stockQty || 0) > 0;
+
   const handleQuickAdd = () => {
+    if (!isOrderable) return;
     addToCart(item, 1, item.category === 'COFFEE_BEANS' ? 'Whole Bean' : 'Standard Craft');
     setAdded(true);
     setTimeout(() => setAdded(false), 1200);
@@ -22,7 +26,7 @@ export default function MenuCard({ item }) {
         <div className="menu-card-img-wrap">
           <img
             src={item.imageUrl}
-            alt={item.name}
+            alt={item.imageAlt || item.name}
             className="menu-card-img"
             loading="lazy"
           />
@@ -40,20 +44,30 @@ export default function MenuCard({ item }) {
       <div className="p-3 p-md-4 d-flex flex-column flex-grow-1">
         <div className="d-flex justify-content-between align-items-start gap-2 mb-1">
           <span className="text-uppercase fw-semibold" style={{ fontSize: '0.72rem', color: '#8b5e34', letterSpacing: '0.08em' }}>
-            {item.subcategory}
+            {item.region || item.subcategory}
           </span>
-          {item.isVeg && (
-            <span className="badge rounded-pill text-bg-success bg-opacity-10 text-success border border-success border-opacity-25 d-inline-flex align-items-center gap-1">
-              <Leaf size={11} /> Veg
-            </span>
-          )}
+          <div className="d-flex gap-1 align-items-center">
+            {item.servingTemp && (
+              <span className="badge rounded-pill text-bg-light border text-dark d-inline-flex align-items-center gap-1" style={{ fontSize: '0.68rem' }}>
+                <Thermometer size={10} /> {item.servingTemp}
+              </span>
+            )}
+            {item.isVeg && (
+              <span className="badge rounded-pill text-bg-success bg-opacity-10 text-success border border-success border-opacity-25 d-inline-flex align-items-center gap-1">
+                <Leaf size={11} /> Veg
+              </span>
+            )}
+          </div>
         </div>
 
         <Link href={`/menu/${item.slug}`} className="text-decoration-none text-dark">
-          <h5 className="fw-bold mb-1">{item.name}</h5>
+          <h5 className="fw-bold mb-0">{item.name}</h5>
         </Link>
+        {item.localName && item.localName !== item.name && (
+          <div className="small text-muted fst-italic mb-1">{item.localName}</div>
+        )}
 
-        <p className="small text-muted mb-2">{item.shortDescription}</p>
+        <p className="small text-muted mb-2 mt-1">{item.shortDescription}</p>
 
         <div className="ingredient-box mb-3">
           <div className="fw-semibold mb-1" style={{ fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
@@ -67,28 +81,37 @@ export default function MenuCard({ item }) {
           )}
         </div>
 
-        <div className="mt-auto pt-2 border-top d-flex justify-content-between align-items-center">
+        <div className="mt-auto pt-2 border-top d-flex justify-content-between align-items-center gap-2">
           <div>
-            <div className="fw-bold fs-5 font-mono-code text-dark">{formatInr(item.priceInr)}</div>
-            <div className="text-muted" style={{ fontSize: '0.74rem' }}>
-              {item.servingSize} • {item.stockQty > 0 ? `${item.stockQty} in stock` : 'Sold Out'}
-            </div>
+            {hasApprovedPrice ? (
+              <>
+                <div className="fw-bold fs-5 font-mono-code text-dark">{formatInr(item.priceInr)}</div>
+                <div className="text-muted" style={{ fontSize: '0.74rem' }}>
+                  {item.servingSize} • {item.stockQty > 0 && item.isAvailable ? `${item.stockQty} in stock` : 'Unavailable'}
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="fw-semibold small" style={{ color: '#8b5e34' }}>Price Pending Café Approval</div>
+                <div className="text-muted" style={{ fontSize: '0.74rem' }}>{item.servingSize} • Preview only</div>
+              </>
+            )}
           </div>
 
           <div className="d-flex gap-2">
             <Link href={`/menu/${item.slug}`} className="btn btn-sm btn-outline-secondary rounded-pill px-3">
-              Customize
+              Details
             </Link>
             <button
               type="button"
-              disabled={!item.isAvailable || item.stockQty <= 0}
+              disabled={!isOrderable}
               onClick={handleQuickAdd}
               className={`btn btn-sm rounded-pill px-3 d-inline-flex align-items-center gap-1 ${
                 added ? 'btn-success' : 'btn-espresso'
               }`}
             >
               {added ? <Check size={15} /> : <Plus size={15} />}
-              <span>{added ? 'Added' : 'Add'}</span>
+              <span>{added ? 'Added' : isOrderable ? 'Add' : 'Soon'}</span>
             </button>
           </div>
         </div>

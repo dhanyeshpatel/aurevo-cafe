@@ -49,23 +49,38 @@ public final class ApiDtos {
     public record MenuItemRequest(
         @NotBlank String slug,
         @NotBlank String name,
+        String localName,
+        String aliases,
         @NotBlank @Pattern(regexp = "GLOBAL_COFFEE|COFFEE_BEANS|FOOD_PAIRING") String category,
         @NotBlank String subcategory,
+        String region,
         @NotBlank String originCountry,
         @NotBlank String roastLevel,
+        String servingTemp,
         @NotBlank String tastingNotes,
         @NotBlank String shortDescription,
+        String recipeDifference,
         @NotBlank String ingredients,
         @NotBlank String allergens,
         String brewingMethod,
         @NotBlank String servingSize,
-        @NotNull @DecimalMin("1.00") BigDecimal priceInr,
+        @DecimalMin("1.00") BigDecimal priceInr,
         @NotNull @Min(0) Integer caffeineMg,
         @NotNull Boolean isVeg,
         @NotNull Boolean isFeatured,
         @NotNull @Min(0) Integer stockQty,
         @NotNull Boolean isAvailable,
-        @NotBlank String imageUrl
+        String catalogStatus,
+        String imageUrl,
+        String imageAlt,
+        String imageSource
+    ) {}
+
+    public record ApproveMenuItemRequest(
+        @DecimalMin("1.00") BigDecimal priceInr,
+        @Min(0) Integer stockQty,
+        Boolean isAvailable,
+        String catalogStatus
     ) {}
 
     public record OrderItemInput(

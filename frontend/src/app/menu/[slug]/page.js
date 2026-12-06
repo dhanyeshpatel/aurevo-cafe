@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { ArrowLeft, Globe, Flame, Coffee, AlertTriangle, Check, ShoppingBag } from 'lucide-react';
+import { ArrowLeft, Globe, Flame, Coffee, AlertTriangle, Check, ShoppingBag, Thermometer } from 'lucide-react';
 import { apiRequest, formatInr } from '@/lib/api';
 import { useShop } from '@/context/ShopContext';
 
@@ -49,7 +49,11 @@ export default function MenuDetailPage() {
     );
   }
 
+  const hasApprovedPrice = item.priceInr !== null && item.priceInr !== undefined && Number(item.priceInr) > 0;
+  const isOrderable = hasApprovedPrice && Boolean(item.isAvailable) && Number(item.stockQty || 0) > 0;
+
   const handleAdd = () => {
+    if (!isOrderable) return;
     let customization = 'Standard Craft';
     if (item.category === 'COFFEE_BEANS') {
       customization = `Grind: ${grind}`;
@@ -65,7 +69,7 @@ export default function MenuDetailPage() {
     <div className="py-5">
       <div className="container">
         <Link href="/menu" className="btn btn-link text-dark text-decoration-none ps-0 mb-3 d-inline-flex align-items-center gap-2">
-          <ArrowLeft size={16} /> Back to Global Menu
+          <ArrowLeft size={16} /> Back to World Menu
         </Link>
 
         <div className="row g-5 align-items-start">
@@ -73,18 +77,31 @@ export default function MenuDetailPage() {
             <div className="surface-card overflow-hidden">
               <img
                 src={item.imageUrl}
-                alt={item.name}
+                alt={item.imageAlt || item.name}
                 className="img-fluid w-100"
                 style={{ maxHeight: '480px', objectFit: 'cover' }}
               />
             </div>
+            {item.imageSource && (
+              <div className="small text-muted mt-2">
+                <strong>Image Source:</strong> {item.imageSource}
+              </div>
+            )}
           </div>
 
           <div className="col-lg-6">
             <div className="d-flex flex-wrap gap-2 mb-2">
+              {item.region && (
+                <span className="badge rounded-pill text-bg-secondary px-3 py-2">{item.region}</span>
+              )}
               <span className="badge rounded-pill text-bg-dark px-3 py-2 d-inline-flex align-items-center gap-1">
                 <Globe size={13} /> {item.originCountry}
               </span>
+              {item.servingTemp && (
+                <span className="badge rounded-pill text-bg-light border text-dark px-3 py-2 d-inline-flex align-items-center gap-1">
+                  <Thermometer size={13} /> {item.servingTemp}
+                </span>
+              )}
               {item.roastLevel !== 'N/A' && (
                 <span className="badge rounded-pill text-bg-warning px-3 py-2 d-inline-flex align-items-center gap-1">
                   <Flame size={13} /> {item.roastLevel} Roast
@@ -95,16 +112,35 @@ export default function MenuDetailPage() {
               </span>
             </div>
 
-            <h1 className="display-5 fw-bold mb-2">{item.name}</h1>
+            <h1 className="display-5 fw-bold mb-1">{item.name}</h1>
+            {item.localName && item.localName !== item.name && (
+              <div className="h6 text-muted fst-italic mb-2">Local Name: {item.localName}</div>
+            )}
             <p className="lead text-muted mb-3">{item.shortDescription}</p>
-            <div className="h2 fw-bold font-mono-code mb-4">{formatInr(item.priceInr)}</div>
+
+            {hasApprovedPrice ? (
+              <div className="h2 fw-bold font-mono-code mb-3">{formatInr(item.priceInr)}</div>
+            ) : (
+              <div className="alert alert-secondary py-2 mb-3 small">
+                <strong>Awaiting Café Pricing &amp; Availability:</strong> This global coffee preparation is part of our verified world catalog and is not yet open for online ordering until the café approves its INR price and stock.
+              </div>
+            )}
+
+            {item.recipeDifference && (
+              <div className="p-3 rounded-3 bg-white border mb-3 small">
+                <div className="fw-bold text-uppercase mb-1" style={{ fontSize: '0.74rem', color: '#8b5e34' }}>
+                  What Makes This Recipe Distinct
+                </div>
+                <div>{item.recipeDifference}</div>
+              </div>
+            )}
 
             <div className="ingredient-box mb-3 p-3">
               <div className="fw-bold mb-1">Exact Ingredients Used</div>
               <div>{item.ingredients}</div>
             </div>
 
-            <div className="row g-2 mb-4 small">
+            <div className="row g-2 mb-3 small">
               <div className="col-sm-6">
                 <div className="p-3 rounded-3 bg-white border">
                   <div className="text-muted">Tasting Notes</div>
@@ -120,6 +156,12 @@ export default function MenuDetailPage() {
                 </div>
               </div>
             </div>
+
+            {item.aliases && (
+              <div className="small text-muted mb-3">
+                <strong>Also Known As / Aliases:</strong> {item.aliases}
+              </div>
+            )}
 
             {item.allergens && item.allergens !== 'None' && (
               <div className="alert alert-warning d-flex align-items-center gap-2 py-2 small">
@@ -170,25 +212,26 @@ export default function MenuDetailPage() {
 
               <div className="d-flex flex-wrap align-items-center gap-3">
                 <div className="input-group" style={{ width: '130px' }}>
-                  <button className="btn btn-outline-secondary" type="button" onClick={() => setQty((q) => Math.max(1, q - 1))}>-</button>
+                  <button className="btn btn-outline-secondary" type="button" disabled={!isOrderable} onClick={() => setQty((q) => Math.max(1, q - 1))}>-</button>
                   <input type="text" className="form-control text-center fw-bold" value={qty} readOnly />
-                  <button className="btn btn-outline-secondary" type="button" onClick={() => setQty((q) => Math.min(item.stockQty || 20, q + 1))}>+</button>
+                  <button className="btn btn-outline-secondary" type="button" disabled={!isOrderable} onClick={() => setQty((q) => Math.min(item.stockQty || 20, q + 1))}>+</button>
                 </div>
 
                 <button
                   type="button"
-                  disabled={!item.isAvailable || item.stockQty <= 0}
+                  disabled={!isOrderable}
                   onClick={handleAdd}
                   className={`btn btn-lg rounded-pill px-4 flex-grow-1 d-inline-flex align-items-center justify-content-center gap-2 ${
                     added ? 'btn-success' : 'btn-espresso'
                   }`}
                 >
                   {added ? <Check size={18} /> : <ShoppingBag size={18} />}
-                  <span>{added ? 'Added to Cart' : 'Add to Cart'}</span>
+                  <span>{added ? 'Added to Cart' : isOrderable ? 'Add to Cart' : 'Not Yet Orderable'}</span>
                 </button>
 
                 <button
                   type="button"
+                  disabled={!isOrderable}
                   onClick={() => {
                     handleAdd();
                     router.push('/cart');

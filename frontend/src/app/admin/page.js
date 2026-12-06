@@ -51,7 +51,7 @@ export default function AdminPortalPage() {
         apiRequest('/admin/orders', { token }),
         apiRequest('/admin/customers', { token }),
         apiRequest('/admin/notifications', { token }),
-        apiRequest('/menu'),
+        apiRequest('/admin/menu', { token }),
         apiRequest('/admin/settings', { token })
       ]);
       setStats(d);
@@ -379,19 +379,72 @@ export default function AdminPortalPage() {
             </div>
             <div className="col-lg-7">
               <div className="surface-card p-4">
-                <h5 className="fw-bold mb-3">Live Catalog ({menu.length} items)</h5>
+                <div className="d-flex justify-content-between align-items-center mb-3">
+                  <h5 className="fw-bold mb-0">Catalog ({menu.length} items)</h5>
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-outline-dark rounded-pill"
+                    onClick={async () => {
+                      try {
+                        const res = await apiRequest('/admin/menu/import-catalog', { method: 'POST', token: auth.token });
+                        setNotice(`World Catalog Import: ${res.existingPreserved} preserved, ${res.newlyInsertedPublished} published added, ${res.newlyInsertedDraft} drafts added.`);
+                        loadAll(auth.token);
+                      } catch (err) {
+                        setError(err.message);
+                      }
+                    }}
+                  >
+                    Run World Catalog Import
+                  </button>
+                </div>
                 <div className="table-responsive" style={{ maxHeight: '520px' }}>
                   <table className="table table-sm small align-middle">
                     <thead>
-                      <tr><th>Name</th><th>Origin</th><th>Price</th><th>Stock</th></tr>
+                      <tr><th>Name</th><th>Status</th><th>Price</th><th>Stock</th><th>Approve</th></tr>
                     </thead>
                     <tbody>
                       {menu.map((m) => (
                         <tr key={m.id}>
-                          <td className="fw-semibold">{m.name}</td>
-                          <td>{m.originCountry}</td>
-                          <td className="font-mono-code">{formatInr(m.priceInr)}</td>
+                          <td>
+                            <div className="fw-semibold">{m.name}</div>
+                            <div className="text-muted" style={{ fontSize: '0.72rem' }}>{m.region || m.originCountry}</div>
+                          </td>
+                          <td>
+                            <span className={`badge ${m.catalogStatus === 'PUBLISHED' ? 'text-bg-success' : 'text-bg-secondary'}`}>
+                              {m.catalogStatus}
+                            </span>
+                          </td>
+                          <td className="font-mono-code">{m.priceInr ? formatInr(m.priceInr) : 'Pending'}</td>
                           <td>{m.stockQty}</td>
+                          <td>
+                            {!m.priceInr && m.catalogStatus === 'PUBLISHED' ? (
+                              <button
+                                type="button"
+                                className="btn btn-sm btn-gold rounded-pill py-0 px-2"
+                                onClick={async () => {
+                                  const rawPrice = window.prompt(`Enter café-approved INR price for ${m.name}:`, '280');
+                                  if (!rawPrice) return;
+                                  const rawStock = window.prompt(`Enter initial stock quantity for ${m.name}:`, '30');
+                                  if (!rawStock) return;
+                                  try {
+                                    await apiRequest(`/admin/menu/${m.id}/approve`, {
+                                      method: 'PATCH',
+                                      body: { priceInr: Number(rawPrice), stockQty: Number(rawStock), isAvailable: true },
+                                      token: auth.token
+                                    });
+                                    setNotice(`Approved ${m.name} at INR ${rawPrice}.`);
+                                    loadAll(auth.token);
+                                  } catch (err) {
+                                    setError(err.message);
+                                  }
+                                }}
+                              >
+                                Set Price
+                              </button>
+                            ) : (
+                              <span className="text-muted">{m.isAvailable ? 'Live' : 'Draft / Off'}</span>
+                            )}
+                          </td>
                         </tr>
                       ))}
                     </tbody>

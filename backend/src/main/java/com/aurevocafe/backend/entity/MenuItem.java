@@ -18,11 +18,20 @@ public class MenuItem {
     @Column(nullable = false, length = 140)
     private String name;
 
+    @Column(name = "local_name", length = 160)
+    private String localName;
+
+    @Column(columnDefinition = "TEXT")
+    private String aliases;
+
     @Column(nullable = false, length = 40)
     private String category;
 
     @Column(nullable = false, length = 80)
     private String subcategory;
+
+    @Column(length = 80)
+    private String region;
 
     @Column(name = "origin_country", nullable = false, length = 80)
     private String originCountry;
@@ -30,11 +39,17 @@ public class MenuItem {
     @Column(name = "roast_level", nullable = false, length = 40)
     private String roastLevel = "Medium";
 
+    @Column(name = "serving_temp", nullable = false, length = 30)
+    private String servingTemp = "Hot";
+
     @Column(name = "tasting_notes", nullable = false)
     private String tastingNotes;
 
     @Column(name = "short_description", nullable = false, columnDefinition = "TEXT")
     private String shortDescription;
+
+    @Column(name = "recipe_difference", columnDefinition = "TEXT")
+    private String recipeDifference;
 
     @Column(nullable = false, columnDefinition = "TEXT")
     private String ingredients;
@@ -48,7 +63,7 @@ public class MenuItem {
     @Column(name = "serving_size", nullable = false, length = 60)
     private String servingSize;
 
-    @Column(name = "price_inr", nullable = false, precision = 10, scale = 2)
+    @Column(name = "price_inr", precision = 10, scale = 2)
     private BigDecimal priceInr;
 
     @Column(name = "caffeine_mg", nullable = false)
@@ -61,13 +76,22 @@ public class MenuItem {
     private Boolean isFeatured = false;
 
     @Column(name = "stock_qty", nullable = false)
-    private Integer stockQty = 50;
+    private Integer stockQty = 0;
 
     @Column(name = "is_available", nullable = false)
-    private Boolean isAvailable = true;
+    private Boolean isAvailable = false;
 
-    @Column(name = "image_url", nullable = false)
+    @Column(name = "catalog_status", nullable = false, length = 20)
+    private String catalogStatus = "PUBLISHED";
+
+    @Column(name = "image_url")
     private String imageUrl;
+
+    @Column(name = "image_alt", length = 300)
+    private String imageAlt;
+
+    @Column(name = "image_source", length = 350)
+    private String imageSource;
 
     @Column(name = "created_at", nullable = false)
     private OffsetDateTime createdAt = OffsetDateTime.now();
@@ -81,11 +105,20 @@ public class MenuItem {
     public String getName() { return name; }
     public void setName(String name) { this.name = name; }
 
+    public String getLocalName() { return localName; }
+    public void setLocalName(String localName) { this.localName = localName; }
+
+    public String getAliases() { return aliases; }
+    public void setAliases(String aliases) { this.aliases = aliases; }
+
     public String getCategory() { return category; }
     public void setCategory(String category) { this.category = category; }
 
     public String getSubcategory() { return subcategory; }
     public void setSubcategory(String subcategory) { this.subcategory = subcategory; }
+
+    public String getRegion() { return region; }
+    public void setRegion(String region) { this.region = region; }
 
     public String getOriginCountry() { return originCountry; }
     public void setOriginCountry(String originCountry) { this.originCountry = originCountry; }
@@ -93,11 +126,17 @@ public class MenuItem {
     public String getRoastLevel() { return roastLevel; }
     public void setRoastLevel(String roastLevel) { this.roastLevel = roastLevel; }
 
+    public String getServingTemp() { return servingTemp; }
+    public void setServingTemp(String servingTemp) { this.servingTemp = servingTemp; }
+
     public String getTastingNotes() { return tastingNotes; }
     public void setTastingNotes(String tastingNotes) { this.tastingNotes = tastingNotes; }
 
     public String getShortDescription() { return shortDescription; }
     public void setShortDescription(String shortDescription) { this.shortDescription = shortDescription; }
+
+    public String getRecipeDifference() { return recipeDifference; }
+    public void setRecipeDifference(String recipeDifference) { this.recipeDifference = recipeDifference; }
 
     public String getIngredients() { return ingredients; }
     public void setIngredients(String ingredients) { this.ingredients = ingredients; }
@@ -129,8 +168,17 @@ public class MenuItem {
     public Boolean getIsAvailable() { return isAvailable; }
     public void setIsAvailable(Boolean available) { isAvailable = available; }
 
+    public String getCatalogStatus() { return catalogStatus; }
+    public void setCatalogStatus(String catalogStatus) { this.catalogStatus = catalogStatus; }
+
     public String getImageUrl() { return imageUrl; }
     public void setImageUrl(String imageUrl) { this.imageUrl = imageUrl; }
+
+    public String getImageAlt() { return imageAlt; }
+    public void setImageAlt(String imageAlt) { this.imageAlt = imageAlt; }
+
+    public String getImageSource() { return imageSource; }
+    public void setImageSource(String imageSource) { this.imageSource = imageSource; }
 
     public OffsetDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(OffsetDateTime createdAt) { this.createdAt = createdAt; }

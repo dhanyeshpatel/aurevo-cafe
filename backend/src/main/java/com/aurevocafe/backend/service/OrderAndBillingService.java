@@ -88,10 +88,13 @@ public class OrderAndBillingService {
             MenuItem menu = menuItemRepository.findById(input.menuItemId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Menu item not found: " + input.menuItemId()));
 
-            if (!Boolean.TRUE.equals(menu.getIsAvailable()) || menu.getStockQty() < input.quantity()) {
+            if (!"PUBLISHED".equals(menu.getCatalogStatus())
+                || menu.getPriceInr() == null
+                || !Boolean.TRUE.equals(menu.getIsAvailable())
+                || menu.getStockQty() < input.quantity()) {
                 throw new ResponseStatusException(
                     HttpStatus.CONFLICT,
-                    menu.getName() + " has insufficient stock (available: " + menu.getStockQty() + ")"
+                    menu.getName() + " is not currently available for ordering"
                 );
             }
 
