@@ -1,0 +1,266 @@
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
+
+:root {
+  --espresso: #160f0b;
+  --roast: #241811;
+  --walnut: #3b281c;
+  --gold: #c59b5f;
+  --gold-light: #e2c593;
+  --cream: #fbf7f0;
+  --linen: #f2eadc;
+  --sage: #2e5d47;
+  --ink: #1e1510;
+  --muted: #6c5b50;
+  --border-warm: rgba(197, 155, 95, 0.28);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  background-color: var(--cream);
+  color: var(--ink);
+  overflow-x: hidden;
+}
+
+h1, h2, h3, h4, .font-display {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  letter-spacing: -0.01em;
+}
+
+.font-mono-code {
+  font-family: 'JetBrains Mono', monospace;
+}
+
+/* Navbar */
+.aurevo-nav {
+  background: rgba(22, 15, 11, 0.92);
+  backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--border-warm);
+  transition: all 0.3s ease;
+}
+
+.aurevo-brand {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: 1.55rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--gold-light) !important;
+  text-decoration: none;
+}
+
+.aurevo-nav .nav-link {
+  color: rgba(251, 247, 240, 0.85) !important;
+  font-size: 0.9rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  transition: color 0.25s ease;
+}
+
+.aurevo-nav .nav-link:hover,
+.aurevo-nav .nav-link.active {
+  color: var(--gold-light) !important;
+}
+
+/* Hero Section */
+.aurevo-hero {
+  position: relative;
+  min-height: 88vh;
+  background: radial-gradient(circle at 75% 30%, rgba(197, 155, 95, 0.22), transparent 50%),
+              linear-gradient(135deg, #120b08 0%, #241710 52%, #18100c 100%);
+  color: var(--cream);
+  overflow: hidden;
+}
+
+.aurevo-hero::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(rgba(226, 197, 147, 0.08) 1px, transparent 1px);
+  background-size: 28px 28px;
+  pointer-events: none;
+}
+
+.hero-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--border-warm);
+  background: rgba(197, 155, 95, 0.12);
+  color: var(--gold-light);
+  padding: 6px 16px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.btn-gold {
+  background: linear-gradient(135deg, #c59b5f 0%, #a5793e 100%);
+  color: #160f0b;
+  border: none;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.btn-gold:hover {
+  background: linear-gradient(135deg, #d7b178 0%, #b58749 100%);
+  color: #160f0b;
+  transform: translateY(-2px);
+  box-shadow: 0 12px 26px rgba(197, 155, 95, 0.28);
+}
+
+.btn-outline-gold {
+  border: 1px solid var(--gold);
+  color: var(--gold-light);
+  background: transparent;
+  font-weight: 500;
+  transition: all 0.25s ease;
+}
+
+.btn-outline-gold:hover {
+  background: rgba(197, 155, 95, 0.15);
+  color: #fff;
+}
+
+.btn-espresso {
+  background-color: var(--espresso);
+  color: var(--cream);
+  border: 1px solid var(--espresso);
+  font-weight: 600;
+  transition: all 0.25s ease;
+}
+
+.btn-espresso:hover {
+  background-color: var(--walnut);
+  color: var(--gold-light);
+  transform: translateY(-1px);
+}
+
+/* Luxury Cards */
+.menu-card {
+  background: #ffffff;
+  border: 1px solid rgba(36, 24, 17, 0.09);
+  border-radius: 18px;
+  overflow: hidden;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease;
+}
+
+.menu-card:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 22px 44px rgba(22, 15, 11, 0.11);
+}
+
+.menu-card-img-wrap {
+  position: relative;
+  height: 230px;
+  overflow: hidden;
+  background: #1e1510;
+}
+
+.menu-card-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.menu-card:hover .menu-card-img {
+  transform: scale(1.07);
+}
+
+.origin-pill {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  background: rgba(22, 15, 11, 0.84);
+  backdrop-filter: blur(8px);
+  color: var(--gold-light);
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+}
+
+.roast-pill {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  background: rgba(251, 247, 240, 0.92);
+  color: var(--espresso);
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.ingredient-box {
+  background: var(--linen);
+  border-left: 3px solid var(--gold);
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: 0.82rem;
+  color: var(--walnut);
+}
+
+.section-warm {
+  background-color: var(--linen);
+}
+
+.section-dark {
+  background: linear-gradient(160deg, #160f0b 0%, #261912 100%);
+  color: var(--cream);
+}
+
+.glass-panel {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--border-warm);
+  border-radius: 18px;
+  backdrop-filter: blur(12px);
+}
+
+.surface-card {
+  background: #ffffff;
+  border: 1px solid rgba(36, 24, 17, 0.1);
+  border-radius: 18px;
+  box-shadow: 0 12px 30px rgba(22, 15, 11, 0.05);
+}
+
+/* Smooth Fade Reveal Animation */
+@keyframes fadeRise {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-rise {
+  animation: fadeRise 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Print Invoice Styling */
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+  }
+  .invoice-sheet {
+    box-shadow: none !important;
+    border: 1px solid #ccc !important;
+  }
+}

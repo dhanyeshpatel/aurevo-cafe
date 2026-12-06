@@ -1,0 +1,25 @@
+# Environment / Secrets
+.env
+.env.local
+.env.*.local
+backend/.env
+
+# Node / Next.js
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+node_modules/
+
+# Java / Maven
+backend/target/
+backend/*.log
+*.class
+*.jar
+*.war
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.idea/
+*.iml
+.vscode/

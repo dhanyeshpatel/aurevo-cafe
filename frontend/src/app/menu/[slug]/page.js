@@ -1,0 +1,207 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { useParams, useRouter } from 'next/navigation';
+import Link from 'next/link';
+import { ArrowLeft, Globe, Flame, Coffee, AlertTriangle, Check, ShoppingBag } from 'lucide-react';
+import { apiRequest, formatInr } from '@/lib/api';
+import { useShop } from '@/context/ShopContext';
+
+export default function MenuDetailPage() {
+  const { slug } = useParams();
+  const router = useRouter();
+  const { addToCart } = useShop();
+
+  const [item, setItem] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [qty, setQty] = useState(1);
+  const [milk, setMilk] = useState('Regular A2 Milk');
+  const [sweetness, setSweetness] = useState('Natural / Standard');
+  const [grind, setGrind] = useState('Whole Bean');
+  const [added, setAdded] = useState(false);
+
+  useEffect(() => {
+    if (!slug) return;
+    apiRequest(`/menu/${slug}`)
+      .then((data) => {
+        setItem(data);
+        setError('');
+      })
+      .catch((err) => setError(err.message))
+      .finally(() => setLoading(false));
+  }, [slug]);
+
+  if (loading) {
+    return (
+      <div className="container py-5 text-center">
+        <div className="spinner-border" />
+      </div>
+    );
+  }
+
+  if (error || !item) {
+    return (
+      <div className="container py-5">
+        <div className="alert alert-danger">{error || 'Item not found'}</div>
+        <Link href="/menu" className="btn btn-espresso">Back to Menu</Link>
+      </div>
+    );
+  }
+
+  const handleAdd = () => {
+    let customization = 'Standard Craft';
+    if (item.category === 'COFFEE_BEANS') {
+      customization = `Grind: ${grind}`;
+    } else if (item.category === 'GLOBAL_COFFEE') {
+      customization = `${milk} • ${sweetness}`;
+    }
+    addToCart(item, qty, customization);
+    setAdded(true);
+    setTimeout(() => setAdded(false), 1500);
+  };
+
+  return (
+    <div className="py-5">
+      <div className="container">
+        <Link href="/menu" className="btn btn-link text-dark text-decoration-none ps-0 mb-3 d-inline-flex align-items-center gap-2">
+          <ArrowLeft size={16} /> Back to Global Menu
+        </Link>
+
+        <div className="row g-5 align-items-start">
+          <div className="col-lg-6">
+            <div className="surface-card overflow-hidden">
+              <img
+                src={item.imageUrl}
+                alt={item.name}
+                className="img-fluid w-100"
+                style={{ maxHeight: '480px', objectFit: 'cover' }}
+              />
+            </div>
+          </div>
+
+          <div className="col-lg-6">
+            <div className="d-flex flex-wrap gap-2 mb-2">
+              <span className="badge rounded-pill text-bg-dark px-3 py-2 d-inline-flex align-items-center gap-1">
+                <Globe size={13} /> {item.originCountry}
+              </span>
+              {item.roastLevel !== 'N/A' && (
+                <span className="badge rounded-pill text-bg-warning px-3 py-2 d-inline-flex align-items-center gap-1">
+                  <Flame size={13} /> {item.roastLevel} Roast
+                </span>
+              )}
+              <span className="badge rounded-pill text-bg-light border text-dark px-3 py-2">
+                {item.servingSize}
+              </span>
+            </div>
+
+            <h1 className="display-5 fw-bold mb-2">{item.name}</h1>
+            <p className="lead text-muted mb-3">{item.shortDescription}</p>
+            <div className="h2 fw-bold font-mono-code mb-4">{formatInr(item.priceInr)}</div>
+
+            <div className="ingredient-box mb-3 p-3">
+              <div className="fw-bold mb-1">Exact Ingredients Used</div>
+              <div>{item.ingredients}</div>
+            </div>
+
+            <div className="row g-2 mb-4 small">
+              <div className="col-sm-6">
+                <div className="p-3 rounded-3 bg-white border">
+                  <div className="text-muted">Tasting Notes</div>
+                  <div className="fw-semibold">{item.tastingNotes}</div>
+                </div>
+              </div>
+              <div className="col-sm-6">
+                <div className="p-3 rounded-3 bg-white border">
+                  <div className="text-muted">Brew / Preparation</div>
+                  <div className="fw-semibold d-flex align-items-center gap-1">
+                    <Coffee size={14} /> {item.brewingMethod || item.subcategory}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {item.allergens && item.allergens !== 'None' && (
+              <div className="alert alert-warning d-flex align-items-center gap-2 py-2 small">
+                <AlertTriangle size={16} />
+                <span><strong>Allergen Notice:</strong> {item.allergens}</span>
+              </div>
+            )}
+
+            {/* Customizations */}
+            <div className="surface-card p-4 mb-4">
+              <h6 className="fw-bold mb-3">Customize Your Order</h6>
+              {item.category === 'COFFEE_BEANS' ? (
+                <div className="mb-3">
+                  <label className="form-label small fw-semibold">Select Grind Size</label>
+                  <select className="form-select" value={grind} onChange={(e) => setGrind(e.target.value)}>
+                    <option>Whole Bean</option>
+                    <option>Espresso Fine Grind</option>
+                    <option>Moka Pot Medium-Fine</option>
+                    <option>V60 / Pour Over Medium</option>
+                    <option>French Press / Cold Brew Coarse</option>
+                    <option>South Indian Brass Filter</option>
+                  </select>
+                </div>
+              ) : item.category === 'GLOBAL_COFFEE' ? (
+                <div className="row g-3 mb-3">
+                  <div className="col-sm-6">
+                    <label className="form-label small fw-semibold">Milk / Base Choice</label>
+                    <select className="form-select" value={milk} onChange={(e) => setMilk(e.target.value)}>
+                      <option>Regular A2 Milk</option>
+                      <option>Oat Barista Milk</option>
+                      <option>Almond Milk</option>
+                      <option>Black / No Milk</option>
+                    </select>
+                  </div>
+                  <div className="col-sm-6">
+                    <label className="form-label small fw-semibold">Sweetness &amp; Strength</label>
+                    <select className="form-select" value={sweetness} onChange={(e) => setSweetness(e.target.value)}>
+                      <option>Natural / Standard</option>
+                      <option>Unsweetened</option>
+                      <option>Organic Jaggery Touch</option>
+                      <option>Extra Espresso Shot</option>
+                    </select>
+                  </div>
+                </div>
+              ) : (
+                <p className="small text-muted mb-3">Freshly warmed &amp; plated before serving.</p>
+              )}
+
+              <div className="d-flex flex-wrap align-items-center gap-3">
+                <div className="input-group" style={{ width: '130px' }}>
+                  <button className="btn btn-outline-secondary" type="button" onClick={() => setQty((q) => Math.max(1, q - 1))}>-</button>
+                  <input type="text" className="form-control text-center fw-bold" value={qty} readOnly />
+                  <button className="btn btn-outline-secondary" type="button" onClick={() => setQty((q) => Math.min(item.stockQty || 20, q + 1))}>+</button>
+                </div>
+
+                <button
+                  type="button"
+                  disabled={!item.isAvailable || item.stockQty <= 0}
+                  onClick={handleAdd}
+                  className={`btn btn-lg rounded-pill px-4 flex-grow-1 d-inline-flex align-items-center justify-content-center gap-2 ${
+                    added ? 'btn-success' : 'btn-espresso'
+                  }`}
+                >
+                  {added ? <Check size={18} /> : <ShoppingBag size={18} />}
+                  <span>{added ? 'Added to Cart' : 'Add to Cart'}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    handleAdd();
+                    router.push('/cart');
+                  }}
+                  className="btn btn-gold btn-lg rounded-pill px-4"
+                >
+                  Buy Now
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
