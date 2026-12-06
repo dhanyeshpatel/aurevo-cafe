@@ -1,0 +1,156 @@
+.ritualSection {
+  background-color: #fbf7f0;
+  color: #1e1510;
+  border-bottom: 1px solid rgba(36, 24, 17, 0.08);
+  opacity: 0;
+  transform: translateY(12px);
+  transition: opacity 400ms ease-out, transform 400ms ease-out;
+}
+
+.ritualVisible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.eyebrow {
+  display: inline-block;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #8b5e34;
+}
+
+.heading {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  color: #160f0b;
+  letter-spacing: -0.01em;
+}
+
+.imageFrame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: 18px;
+  overflow: hidden;
+  background-color: #160f0b;
+  border: 1px solid rgba(197, 155, 95, 0.32);
+  box-shadow: 0 20px 44px rgba(22, 15, 11, 0.12);
+}
+
+.ritualImage {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 250ms ease;
+  pointer-events: none;
+}
+
+.ritualImageActive {
+  opacity: 1;
+}
+
+.stepTabBar {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  border-bottom: 1px solid rgba(36, 24, 17, 0.16);
+}
+
+.stepButton {
+  appearance: none;
+  background: transparent;
+  border: none;
+  padding: 0.9rem 0.5rem;
+  text-align: left;
+  cursor: pointer;
+  color: #6c5b50;
+  transition: color 200ms ease;
+}
+
+.stepButton:hover {
+  color: #160f0b;
+}
+
+.stepButton:focus-visible {
+  outline: 2px solid #8b5e34;
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+.stepButtonActive {
+  color: #160f0b;
+}
+
+.stepIndex {
+  display: block;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  color: #8b5e34;
+  margin-bottom: 0.2rem;
+}
+
+.stepLabel {
+  display: block;
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: 1.45rem;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.slidingUnderline {
+  position: absolute;
+  left: 0;
+  bottom: -1px;
+  width: calc(100% / 3);
+  height: 3px;
+  background: linear-gradient(90deg, #8b5e34 0%, #c59b5f 100%);
+  transition: transform 250ms cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.captionPanel {
+  background-color: #f2eadc;
+  border-left: 3px solid #c59b5f;
+  border-radius: 12px;
+  padding: 1.5rem 1.75rem;
+  min-height: 132px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.captionTitle {
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #8b5e34;
+  margin-bottom: 0.45rem;
+}
+
+.captionText {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: 1.5rem;
+  line-height: 1.35;
+  color: #160f0b;
+  margin: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ritualSection {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+
+  .ritualImage,
+  .slidingUnderline,
+  .stepButton {
+    transition: none;
+  }
+}

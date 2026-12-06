@@ -2,16 +2,14 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { ArrowRight, Globe, Award, Sparkles, Star, Coffee, ShoppingBag } from 'lucide-react';
+import { ArrowRight, Globe, Award, Sparkles, Star, Coffee } from 'lucide-react';
 import { apiRequest } from '@/lib/api';
-import MenuCard from '@/components/MenuCard';
+import BrewRitual from '@/components/BrewRitual';
 
 export default function HomePage() {
-  const [featured, setFeatured] = useState([]);
   const [reviews, setReviews] = useState([]);
 
   useEffect(() => {
-    apiRequest('/menu?featuredOnly=true').then(setFeatured).catch(() => {});
     apiRequest('/feedback').then((data) => setReviews(data.slice(0, 3))).catch(() => {});
   }, []);
 
@@ -46,12 +44,8 @@ export default function HomePage() {
               </p>
               <div className="d-flex flex-wrap gap-3">
                 <Link href="/menu" className="btn btn-gold btn-lg rounded-pill px-4 py-3 d-inline-flex align-items-center gap-2">
-                  <span>Explore Global Menu</span>
+                  <span>Explore Menu</span>
                   <ArrowRight size={18} />
-                </Link>
-                <Link href="/menu?category=COFFEE_BEANS" className="btn btn-outline-gold btn-lg rounded-pill px-4 py-3 d-inline-flex align-items-center gap-2">
-                  <ShoppingBag size={18} />
-                  <span>Shop Reserve Beans</span>
                 </Link>
               </div>
 
@@ -132,34 +126,8 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Featured Offerings */}
-      <section className="py-5">
-        <div className="container py-3">
-          <div className="text-center mb-5">
-            <span className="text-uppercase small fw-bold" style={{ color: '#8b5e34', letterSpacing: '0.14em' }}>
-              Curated Signatures
-            </span>
-            <h2 className="display-5 fw-bold">Coffees, Reserve Beans &amp; Patisserie</h2>
-            <p className="text-muted mx-auto" style={{ maxWidth: '620px' }}>
-              Explore our highest-rated global brews, single-origin roasted bean packs, and stone-deck baked pairings.
-            </p>
-          </div>
-
-          <div className="row g-4">
-            {featured.slice(0, 6).map((item) => (
-              <div className="col-md-6 col-lg-4" key={item.id}>
-                <MenuCard item={item} />
-              </div>
-            ))}
-          </div>
-
-          <div className="text-center mt-5">
-            <Link href="/menu" className="btn btn-espresso btn-lg rounded-pill px-5 py-3">
-              View All 24 Menu Creations &rarr;
-            </Link>
-          </div>
-        </div>
-      </section>
+      {/* The Brew Ritual */}
+      <BrewRitual />
 
       {/* Why AUREVO */}
       <section className="section-dark py-5">
