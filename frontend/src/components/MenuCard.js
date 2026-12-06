@@ -69,6 +69,19 @@ export default function MenuCard({ item }) {
 
         <p className="small text-muted mb-2 mt-1">{item.shortDescription}</p>
 
+        {item.category === 'COFFEE_BEANS' && (item.variety || item.processingMethod || item.growingRegion) && (
+          <div className="small p-2 rounded-3 bg-light border mb-2 d-grid gap-1">
+            {item.growingRegion && <div><strong>Growing Region:</strong> {item.growingRegion}</div>}
+            {item.species && <div><strong>Species:</strong> {item.species}</div>}
+            {item.variety && <div><strong>Variety:</strong> {item.variety}</div>}
+            {item.processingMethod && <div><strong>Process:</strong> {item.processingMethod}</div>}
+            {item.estateName && <div><strong>Estate:</strong> {item.estateName}</div>}
+            {item.supplierName && <div><strong>Supplier:</strong> {item.supplierName}</div>}
+            {item.certifications && <div><strong>Certifications:</strong> {item.certifications}</div>}
+            {item.harvestDate && <div><strong>Harvest:</strong> {item.harvestDate}</div>}
+          </div>
+        )}
+
         <div className="ingredient-box mb-3">
           <div className="fw-semibold mb-1" style={{ fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
             Ingredients Used:

@@ -36,7 +36,7 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                 .requestMatchers("/api/health").permitAll()
                 .requestMatchers("/api/auth/register", "/api/auth/login", "/api/auth/quick-customer").permitAll()
-                .requestMatchers(HttpMethod.GET, "/api/menu/**", "/api/settings/public", "/api/feedback").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/menu/**", "/api/origins/**", "/api/settings/public", "/api/feedback").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/orders", "/api/feedback", "/api/reservations").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/orders/code/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/invoices/**").authenticated()

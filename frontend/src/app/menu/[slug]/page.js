@@ -126,6 +126,28 @@ export default function MenuDetailPage() {
               </div>
             )}
 
+            {item.category === 'COFFEE_BEANS' && (item.growingRegion || item.variety || item.processingMethod) && (
+              <div className="p-3 rounded-3 bg-light border mb-3 small d-grid gap-1">
+                <div className="fw-bold text-uppercase mb-1" style={{ fontSize: '0.74rem', color: '#8b5e34' }}>
+                  Bean Origin &amp; Specification
+                </div>
+                {item.growingRegion && <div><strong>Growing Region:</strong> {item.growingRegion}</div>}
+                {item.species && <div><strong>Species:</strong> {item.species}</div>}
+                {item.variety && <div><strong>Variety:</strong> {item.variety}</div>}
+                {item.processingMethod && <div><strong>Processing Method:</strong> {item.processingMethod}</div>}
+                {item.packWeightGrams && <div><strong>Pack Weight:</strong> {item.packWeightGrams}g</div>}
+                {item.estateName && <div><strong>Estate:</strong> {item.estateName}</div>}
+                {item.supplierName && <div><strong>Supplier:</strong> {item.supplierName}</div>}
+                {item.certifications && <div><strong>Certifications:</strong> {item.certifications}</div>}
+                {item.harvestDate && <div><strong>Harvest Date:</strong> {item.harvestDate}</div>}
+                <div className="mt-1">
+                  <Link href="/menu?category=COFFEE_BEANS&view=origins" style={{ color: '#8b5e34' }}>
+                    Explore All Coffee Origins &amp; Varieties &rarr;
+                  </Link>
+                </div>
+              </div>
+            )}
+
             {item.recipeDifference && (
               <div className="p-3 rounded-3 bg-white border mb-3 small">
                 <div className="fw-bold text-uppercase mb-1" style={{ fontSize: '0.74rem', color: '#8b5e34' }}>

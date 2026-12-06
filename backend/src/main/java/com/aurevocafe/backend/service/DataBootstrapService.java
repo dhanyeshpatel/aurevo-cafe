@@ -26,6 +26,7 @@ public class DataBootstrapService implements CommandLineRunner {
     private final PasswordEncoder passwordEncoder;
     private final AppProperties properties;
     private final GlobalCoffeeCatalogImporter catalogImporter;
+    private final CoffeeOriginCatalogImporter originCatalogImporter;
 
     public DataBootstrapService(
         CafeSettingsRepository settingsRepository,
@@ -34,7 +35,8 @@ public class DataBootstrapService implements CommandLineRunner {
         SequenceRepository sequenceRepository,
         PasswordEncoder passwordEncoder,
         AppProperties properties,
-        GlobalCoffeeCatalogImporter catalogImporter
+        GlobalCoffeeCatalogImporter catalogImporter,
+        CoffeeOriginCatalogImporter originCatalogImporter
     ) {
         this.settingsRepository = settingsRepository;
         this.customerRepository = customerRepository;
@@ -43,6 +45,7 @@ public class DataBootstrapService implements CommandLineRunner {
         this.passwordEncoder = passwordEncoder;
         this.properties = properties;
         this.catalogImporter = catalogImporter;
+        this.originCatalogImporter = originCatalogImporter;
     }
 
     @Override
@@ -52,6 +55,7 @@ public class DataBootstrapService implements CommandLineRunner {
         seedAdmin();
         seedMenu();
         catalogImporter.importCatalog();
+        originCatalogImporter.importOriginsAndVarieties();
     }
 
     private void seedSettings() {

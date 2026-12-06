@@ -93,6 +93,39 @@ public class MenuItem {
     @Column(name = "image_source", length = 350)
     private String imageSource;
 
+    @Column(name = "origin_id")
+    private Long originId;
+
+    @Column(name = "growing_region", length = 120)
+    private String growingRegion;
+
+    @Column(length = 60)
+    private String species;
+
+    @Column(length = 160)
+    private String variety;
+
+    @Column(name = "processing_method", length = 120)
+    private String processingMethod;
+
+    @Column(name = "pack_weight_grams")
+    private Integer packWeightGrams;
+
+    @Column(name = "grind_options", length = 240)
+    private String grindOptions;
+
+    @Column(name = "supplier_name", length = 180)
+    private String supplierName;
+
+    @Column(name = "estate_name", length = 180)
+    private String estateName;
+
+    @Column(length = 180)
+    private String certifications;
+
+    @Column(name = "harvest_date", length = 80)
+    private String harvestDate;
+
     @Column(name = "created_at", nullable = false)
     private OffsetDateTime createdAt = OffsetDateTime.now();
 
@@ -179,6 +212,39 @@ public class MenuItem {
 
     public String getImageSource() { return imageSource; }
     public void setImageSource(String imageSource) { this.imageSource = imageSource; }
+
+    public Long getOriginId() { return originId; }
+    public void setOriginId(Long originId) { this.originId = originId; }
+
+    public String getGrowingRegion() { return growingRegion; }
+    public void setGrowingRegion(String growingRegion) { this.growingRegion = growingRegion; }
+
+    public String getSpecies() { return species; }
+    public void setSpecies(String species) { this.species = species; }
+
+    public String getVariety() { return variety; }
+    public void setVariety(String variety) { this.variety = variety; }
+
+    public String getProcessingMethod() { return processingMethod; }
+    public void setProcessingMethod(String processingMethod) { this.processingMethod = processingMethod; }
+
+    public Integer getPackWeightGrams() { return packWeightGrams; }
+    public void setPackWeightGrams(Integer packWeightGrams) { this.packWeightGrams = packWeightGrams; }
+
+    public String getGrindOptions() { return grindOptions; }
+    public void setGrindOptions(String grindOptions) { this.grindOptions = grindOptions; }
+
+    public String getSupplierName() { return supplierName; }
+    public void setSupplierName(String supplierName) { this.supplierName = supplierName; }
+
+    public String getEstateName() { return estateName; }
+    public void setEstateName(String estateName) { this.estateName = estateName; }
+
+    public String getCertifications() { return certifications; }
+    public void setCertifications(String certifications) { this.certifications = certifications; }
+
+    public String getHarvestDate() { return harvestDate; }
+    public void setHarvestDate(String harvestDate) { this.harvestDate = harvestDate; }
 
     public OffsetDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(OffsetDateTime createdAt) { this.createdAt = createdAt; }

@@ -64,6 +64,17 @@ CREATE TABLE IF NOT EXISTS menu_items (
     image_url VARCHAR(255),
     image_alt VARCHAR(300),
     image_source VARCHAR(350),
+    origin_id BIGINT,
+    growing_region VARCHAR(120),
+    species VARCHAR(60),
+    variety VARCHAR(160),
+    processing_method VARCHAR(120),
+    pack_weight_grams INTEGER,
+    grind_options VARCHAR(240),
+    supplier_name VARCHAR(180),
+    estate_name VARCHAR(180),
+    certifications VARCHAR(180),
+    harvest_date VARCHAR(80),
     created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 

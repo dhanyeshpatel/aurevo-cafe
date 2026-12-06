@@ -8,6 +8,7 @@ import com.aurevocafe.backend.repository.CafeSettingsRepository;
 import com.aurevocafe.backend.repository.MenuItemRepository;
 import com.aurevocafe.backend.repository.NotificationLogRepository;
 import com.aurevocafe.backend.service.AuthService;
+import com.aurevocafe.backend.service.CoffeeOriginCatalogImporter;
 import com.aurevocafe.backend.service.FeedbackAndReservationService;
 import com.aurevocafe.backend.service.GlobalCoffeeCatalogImporter;
 import com.aurevocafe.backend.service.MenuService;
@@ -56,6 +57,9 @@ class AurevoBackendApplicationTests {
 	@Autowired
 	private GlobalCoffeeCatalogImporter catalogImporter;
 
+	@Autowired
+	private CoffeeOriginCatalogImporter originCatalogImporter;
+
 	@Test
 	void endToEndOrderUpiBillingGreetingAndFeedbackFlow() {
 		// 1. Verify published global coffee, bean, and food items with ingredients (no drafts)
@@ -68,6 +72,13 @@ class AurevoBackendApplicationTests {
 		var summary = catalogImporter.importCatalog();
 		assertThat(summary.newlyInsertedPublished()).isZero();
 		assertThat(summary.newlyInsertedDraft()).isZero();
+
+		var originSummary = originCatalogImporter.importOriginsAndVarieties();
+		assertThat(originSummary.varietiesInserted()).isZero();
+		assertThat(originSummary.originsInserted()).isZero();
+		assertThat(originSummary.beanSkusMatched()).isGreaterThanOrEqualTo(6);
+		assertThat(originSummary.originProfilesCount()).isGreaterThanOrEqualTo(40);
+		assertThat(originSummary.varietiesCount()).isGreaterThanOrEqualTo(20);
 
 		// 1c. Verify alias search and unapproved price ordering block
 		List<MenuItem> aliasMatch = menuService.list("GLOBAL_COFFEE", "ALL", "ALL", "ALL", false, false, "phenti hui");

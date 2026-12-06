@@ -7,6 +7,7 @@ import com.aurevocafe.backend.entity.NotificationLog;
 import com.aurevocafe.backend.entity.TableReservation;
 import com.aurevocafe.backend.repository.*;
 import com.aurevocafe.backend.service.AuthService;
+import com.aurevocafe.backend.service.CoffeeOriginCatalogImporter;
 import com.aurevocafe.backend.service.GlobalCoffeeCatalogImporter;
 import com.aurevocafe.backend.service.MenuService;
 import com.aurevocafe.backend.service.OrderAndBillingService;
@@ -27,6 +28,7 @@ public class AdminController {
     private final PaymentService paymentService;
     private final MenuService menuService;
     private final GlobalCoffeeCatalogImporter catalogImporter;
+    private final CoffeeOriginCatalogImporter originCatalogImporter;
     private final CustomerRepository customerRepository;
     private final MenuItemRepository menuItemRepository;
     private final OrderRepository orderRepository;
@@ -40,6 +42,7 @@ public class AdminController {
         PaymentService paymentService,
         MenuService menuService,
         GlobalCoffeeCatalogImporter catalogImporter,
+        CoffeeOriginCatalogImporter originCatalogImporter,
         CustomerRepository customerRepository,
         MenuItemRepository menuItemRepository,
         OrderRepository orderRepository,
@@ -52,6 +55,7 @@ public class AdminController {
         this.paymentService = paymentService;
         this.menuService = menuService;
         this.catalogImporter = catalogImporter;
+        this.originCatalogImporter = originCatalogImporter;
         this.customerRepository = customerRepository;
         this.menuItemRepository = menuItemRepository;
         this.orderRepository = orderRepository;
@@ -121,6 +125,11 @@ public class AdminController {
     @PostMapping("/menu/import-catalog")
     public GlobalCoffeeCatalogImporter.ImportSummary importCatalog() {
         return catalogImporter.importCatalog();
+    }
+
+    @PostMapping("/origins/import")
+    public CoffeeOriginCatalogImporter.OriginImportSummary importOrigins() {
+        return originCatalogImporter.importOriginsAndVarieties();
     }
 
     @PatchMapping("/menu/{id}/approve")
